@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Termo de Referência - Dispensa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Estilos do Documento para Impressão/Word */
+        .document-preview {
+            font-family: 'Times New Roman', Times, serif;
+            line-height: 1.5;
+            color: #000;
+            background: white;
+            padding: 2.5cm 2cm;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            max-width: 21cm;
+            margin: auto;
+            min-height: 29.7cm;
+        }
+        .document-preview h1 { font-size: 14pt; font-weight: bold; text-align: center; margin-bottom: 20px; }
+        .document-preview h2 { font-size: 12pt; font-weight: bold; margin-top: 20px; margin-bottom: 10px; text-transform: uppercase; }
+        .document-preview p { margin-bottom: 10px; text-align: justify; }
+        .document-preview table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+        .document-preview th, .document-preview td { border: 1px solid black; padding: 5px; text-align: left; font-size: 11pt; }
+        
+        @media print {
+            .no-print { display: none !important; }
+            .document-preview { box-shadow: none; padding: 0; margin: 0; width: 100%; max-width: none; }
+            body { background: white; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-gray-800">
+
+    <!-- Header -->
+    <header class="bg-blue-900 text-white p-4 shadow-md no-print sticky top-0 z-50">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Gerador de TR Simplificado
+            </h1>
+            <div class="flex items-center gap-3">
+                <span id="saveStatus" class="text-xs text-blue-200 italic hidden">Salvo automaticamente</span>
+                <span class="text-xs bg-blue-800 py-1 px-3 rounded-full border border-blue-700">Lei 14.133/21</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="container mx-auto p-6 flex flex-col lg:flex-row gap-8">
+        
+        <!-- LADO ESQUERDO: FORMULÁRIO -->
+        <div class="w-full lg:w-1/3 no-print">
+            <div class="bg-white p-6 rounded-lg shadow-lg h-fit sticky top-24 overflow-y-auto max-h-[85vh]">
+                <div class="flex justify-between items-center mb-4 border-b pb-2">
+                    <h2 class="text-lg font-bold text-gray-700">Dados da Requisição</h2>
+                    <button onclick="clearForm()" class="text-xs text-red-500 hover:text-red-700 underline">Limpar Tudo</button>
+                </div>
+                
+                <form id="trForm" oninput="handleInput()">
+                    <!-- Identificação do Órgão -->
+                    <div class="mb-4">
+                        <label class="block text-sm font-bold text-gray-700">Nome do Órgão / Entidade</label>
+                        <input type="text" id="orgaoNome" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500 bg-blue-50" placeholder="Ex: Prefeitura Municipal de...">
+                    </div>
+
+                    <!-- Identificação do Processo -->
+                    <div class="mb-4 grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Nº Processo (NUP)</label>
+                            <input type="text" id="nup" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm border p-2" placeholder="Ex: 12345...">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Setor Requisitante</label>
+                            <input type="text" id="setor" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm border p-2" placeholder="Ex: Almoxarifado">
+                        </div>
+                    </div>
+
+                    <!-- Objeto -->
+                    <h2 class="text-sm font-bold text-blue-800 uppercase mb-3 mt-6 border-l-4 border-blue-800 pl-2">2. O que comprar?</h2>
+                    
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700">Objeto (Resumido)</label>
+                        <textarea id="objeto" rows="2" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm border p-2" placeholder="Ex: Aquisição de material de expediente (papel A4) para atender..."></textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700">Natureza do Bem</label>
+                        <select id="naturezaBem" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm border p-2 bg-white">
+                            <option value="comuns">Bens Comuns (Padrão)</option>
+                            <option value="especiais">Bens Especiais</option>
+                        </select>
+                    </div>
+
+                    <!-- Itens -->
+                    <div class="mb-4 bg-gray-50 p-3 rounded border border-gray-200">
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Lista de Itens</label>
+                        <div id="itemsList" class="space-y-3">
+                            <!-- Itens dinâmicos aqui -->
+                        </div>
+                        <button type="button" onclick="addItem()" class="mt-3 w-full py-2 px-4 border border-dashed border-blue-300 rounded-md text-blue-700 bg-blue-50 hover:bg-blue-100 font-medium text-sm flex justify-center items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                            Adicionar Item
+                        </button>
+                    </div>
+
+                    <!-- Justificativa -->
+                    <h2 class="text-sm font-bold text-blue-800 uppercase mb-3 mt-6 border-l-4 border-blue-800 pl-2">3. Por que comprar?</h2>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700">Justificativa da Necessidade</label>
+                        <textarea id="justificativa" rows="4" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm border p-2" placeholder="Explique a necessidade pública. Ex: Reposição de estoque essencial para o funcionamento..."></textarea>
+                    </div>
+
+                    <!-- Entrega e Garantia -->
+                    <h2 class="text-sm font-bold text-blue-800 uppercase mb-3 mt-6 border-l-4 border-blue-800 pl-2">4. Detalhes Técnicos</h2>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700">Prazo Entrega (dias)</label>
+                            <input type="number" id="prazoEntrega" class="mt-1 block w-full border p-2 rounded" value="30">
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700">Garantia (meses)</label>
+                            <input type="number" id="garantia" class="mt-1 block w-full border p-2 rounded" value="12">
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700">Local de Entrega Completo</label>
+                        <textarea id="localEntrega" rows="2" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm border p-2" placeholder="Rua, Número, Sala, Andar, CEP..."></textarea>
+                    </div>
+
+                    <!-- Fiscalização -->
+                     <h2 class="text-sm font-bold text-blue-800 uppercase mb-3 mt-6 border-l-4 border-blue-800 pl-2">5. Responsável</h2>
+                     <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700">Nome do Servidor (Fiscal)</label>
+                        <input type="text" id="fiscalNome" class="mt-1 block w-full border p-2 rounded" placeholder="Nome completo e matrícula se houver">
+                    </div>
+
+                </form>
+            </div>
+        </div>
+
+        <!-- LADO DIREITO: PREVIEW DO DOCUMENTO -->
+        <div class="w-full lg:w-2/3">
+            <!-- Barra de Ações -->
+            <div class="bg-white p-4 rounded-lg shadow-sm mb-4 no-print flex flex-col md:flex-row justify-between items-center gap-4 sticky top-4 z-40 border border-gray-200">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-800">Visualização do TR</h2>
+                    <p class="text-sm text-gray-500">O documento é gerado em tempo real.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="exportWord()" class="bg-blue-700 hover:bg-blue-800 text-white py-2 px-4 rounded shadow-sm flex items-center gap-2 font-medium transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                        Baixar Word (.doc)
+                    </button>
+                    <button onclick="window.print()" class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 py-2 px-4 rounded shadow-sm flex items-center gap-2 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                        </svg>
+                        PDF / Imprimir
+                    </button>
+                </div>
+            </div>
+
+            <!-- ÁREA DO DOCUMENTO (ESTILO AGU) -->
+            <div id="documentContent" class="document-preview shadow-2xl">
+                
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <p style="font-weight: bold; font-size: 14pt; margin: 0; text-transform: uppercase;">
+                        <span id="docOrgao">[NOME DO ÓRGÃO / ENTIDADE]</span>
+                    </p>
+                    <p style="margin: 0;">Setor Requisitante: <span id="docSetor">[SEU SETOR]</span></p>
+                </div>
+
+                <p style="text-align: center; font-weight: bold; font-size: 14pt; margin-bottom: 20px; text-decoration: underline;">
+                    TERMO DE REFERÊNCIA
+                </p>
+                
+                <p style="text-align: center; margin-bottom: 30px;">
+                    <strong>Processo Administrativo nº:</strong> <span id="docNup">xxxxx.xxxxxx/xxxx-xx</span>
+                </p>
+
+                <h2>1. DO OBJETO</h2>
+                <p>1.1. O presente Termo de Referência tem por objeto a <span id="docObjeto">[DESCRIÇÃO DO OBJETO]</span>, conforme condições, quantidades e exigências estabelecidas neste instrumento.</p>
+                
+                <p>1.2. Os itens a serem adquiridos estão descritos na tabela abaixo:</p>
+                
+                <table id="docTable" style="width: 100%; border-collapse: collapse; border: 1px solid black;">
+                    <thead>
+                        <tr style="background-color: #e5e7eb;">
+                            <th style="width: 5%; border: 1px solid black; padding: 4px; text-align: center;">Item</th>
+                            <th style="width: 50%; border: 1px solid black; padding: 4px;">Especificação / Descrição</th>
+                            <th style="width: 10%; border: 1px solid black; padding: 4px; text-align: center;">Unid.</th>
+                            <th style="width: 10%; border: 1px solid black; padding: 4px; text-align: center;">Qtd.</th>
+                            <th style="width: 12%; border: 1px solid black; padding: 4px; text-align: right;">V. Unit.</th>
+                            <th style="width: 13%; border: 1px solid black; padding: 4px; text-align: right;">V. Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Linhas inseridas via JS -->
+                    </tbody>
+                </table>
+
+                <p>1.3. Os bens objeto desta contratação são caracterizados como <span id="docNatureza" style="font-weight: bold;">COMUNS</span>, conforme justificativa constante deste termo e do Estudo Técnico Preliminar (quando houver).</p>
+                <p>1.4. O objeto desta contratação não se enquadra como bem de luxo, conforme Decreto nº 10.818, de 2021.</p>
+
+                <h2>2. DA JUSTIFICATIVA E DA NECESSIDADE</h2>
+                <p>2.1. A aquisição dos bens descritos neste Termo de Referência justifica-se pelos seguintes motivos:</p>
+                <div style="margin-left: 20px; margin-bottom: 15px; font-style: italic;">
+                    "<span id="docJustificativa">[JUSTIFICATIVA]</span>"
+                </div>
+                <p>2.2. A contratação está alinhada ao Planejamento Anual de Contratações da unidade e visa assegurar a continuidade dos serviços administrativos.</p>
+
+                <h2>3. DA ENTREGA E CRITÉRIOS DE ACEITAÇÃO</h2>
+                <p>3.1. O prazo de entrega dos bens é de <strong><span id="docPrazo">30</span> dias</strong>, contados do recebimento da Nota de Empenho ou assinatura do Contrato, em remessa única, salvo disposição em contrário ajustada entre as partes.</p>
+                <p>3.2. Os bens deverão ser entregues no seguinte endereço:</p>
+                <p style="margin-left: 20px; background-color: #f9f9f9; padding: 5px; border: 1px dashed #ccc;">
+                    <strong>Local:</strong> <span id="docLocal">[ENDEREÇO]</span>
+                </p>
+                <p>3.3. Os bens deverão ser entregues novos, de primeiro uso, em embalagens originais e lacradas, devendo estar acompanhados das respectivas Notas Fiscais.</p>
+                <p>3.4. O recebimento provisório será realizado no ato da entrega, pelo fiscal do contrato ou servidor designado. O recebimento definitivo ocorrerá após a conferência da conformidade do material com as especificações deste Termo, no prazo de até 10 (dez) dias úteis.</p>
+
+                <h2>4. DA GARANTIA</h2>
+                <p>4.1. O prazo de garantia contratual dos bens será de, no mínimo, <strong><span id="docGarantia">12</span> meses</strong>, contados a partir do recebimento definitivo, cobrindo defeitos de fabricação, vícios de qualidade ou funcionamento.</p>
+
+                <h2>5. DAS OBRIGAÇÕES DA CONTRATADA</h2>
+                <p>5.1. Entregar o objeto nas condições, prazos e locais estipulados neste Termo.</p>
+                <p>5.2. Substituir, às suas expensas, no prazo fixado pela Administração, o objeto com avarias ou defeitos.</p>
+                <p>5.3. Manter, durante a execução do contrato, todas as condições de habilitação e qualificação exigidas na contratação, em compatibilidade com as obrigações assumidas.</p>
+                <p>5.4. Responsabilizar-se pelos danos causados diretamente à Administração ou a terceiros, decorrentes de sua culpa ou dolo na execução do contrato.</p>
+
+                <h2>6. DAS INFRAÇÕES E SANÇÕES</h2>
+                <p>6.1. Comete infração administrativa, nos termos da Lei nº 14.133/2021, o contratado que der causa à inexecução parcial ou total do contrato, ou ensejar o retardamento da execução.</p>
+                <p>6.2. As sanções aplicáveis incluem advertência, multa moratória e compensatória, e impedimento de licitar e contratar, conforme regulamento do órgão e legislação vigente, garantida a prévia e ampla defesa.</p>
+
+                <h2>7. DA ESTIMATIVA DE PREÇOS</h2>
+                <p>7.1. O custo estimado total da contratação é de <strong><span id="docValorTotal">R$ 0,00</span></strong>, conforme pesquisa de preços de mercado anexa aos autos do processo.</p>
+                <p>7.2. As despesas decorrentes desta contratação correrão à conta de recursos orçamentários próprios, a serem indicados antes da emissão da Nota de Empenho.</p>
+
+                <h2>8. DA FISCALIZAÇÃO</h2>
+                <p>8.1. A execução do contrato será acompanhada e fiscalizada pelo servidor <strong><span id="docFiscal">[NOME DO SERVIDOR]</span></strong>, ou seu substituto legal, que anotará em registro próprio todas as ocorrências relacionadas com a execução do objeto, determinando o que for necessário à regularização das faltas ou defeitos observados.</p>
+
+                <div style="margin-top: 60px; text-align: center;">
+                    <p>________________________________________________</p>
+                    <p><strong><span id="assinaturaNome">[NOME DO SERVIDOR]</span></strong></p>
+                    <p>Fiscal / Responsável pela Elaboração</p>
+                    <p id="docAssinaturaData">[Data Atual]</p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts de Lógica -->
+    <script>
+        let itemCount = 0;
+        let isLoaded = false;
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromStorage(); // Tenta carregar dados salvos
+            if (itemCount === 0) addItem(); // Se não tiver nada salvo, adiciona 1 item
+            
+            updatePreview();
+            
+            // Data atual
+            const hoje = new Date().toLocaleDateString('pt-BR', {day: 'numeric', month: 'long', year: 'numeric'});
+            document.getElementById('docAssinaturaData').innerText = `Local, ${hoje}`;
+            
+            isLoaded = true;
+        });
+
+        // Função Principal de Atualização
+        function handleInput() {
+            updatePreview();
+            if(isLoaded) saveToStorage();
+        }
+
+        // Adicionar Item no Formulário
+        function addItem(data = null) {
+            itemCount++;
+            const container = document.getElementById('itemsList');
+            const div = document.createElement('div');
+            div.className = "bg-white p-3 rounded border border-gray-200 shadow-sm relative item-row mb-2";
+            div.innerHTML = `
+                <div class="flex justify-between mb-2">
+                    <span class="font-bold text-xs text-blue-600 uppercase tracking-wider">Item ${itemCount}</span>
+                    <button type="button" onclick="removeItem(this)" class="text-red-500 text-xs hover:text-red-700 font-bold flex items-center gap-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" /></svg> Excluir
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <input type="text" class="item-desc w-full border border-gray-300 p-2 text-sm rounded focus:ring-1 focus:ring-blue-500 outline-none" placeholder="Descrição (Ex: Caneta Esferográfica Azul)" oninput="handleInput()" value="${data ? data.desc : ''}">
+                    <div class="flex gap-2">
+                        <input type="text" class="item-unid w-1/4 border border-gray-300 p-2 text-sm rounded focus:ring-1 focus:ring-blue-500 outline-none" placeholder="Unid." oninput="handleInput()" value="${data ? data.unid : ''}">
+                        <input type="number" class="item-qtd w-1/4 border border-gray-300 p-2 text-sm rounded focus:ring-1 focus:ring-blue-500 outline-none" placeholder="Qtd" oninput="handleInput()" value="${data ? data.qtd : ''}">
+                        <input type="number" class="item-val w-2/4 border border-gray-300 p-2 text-sm rounded focus:ring-1 focus:ring-blue-500 outline-none" placeholder="R$ Unit." oninput="handleInput()" value="${data ? data.val : ''}">
+                    </div>
+                </div>
+            `;
+            container.appendChild(div);
+        }
+
+        function removeItem(btn) {
+            btn.parentElement.parentElement.remove();
+            handleInput();
+        }
+
+        // Atualiza o documento visual
+        function updatePreview() {
+            // Campos Simples
+            setTxt('docOrgao', val('orgaoNome') || '[NOME DO ÓRGÃO]');
+            setTxt('docNup', val('nup') || 'xxxxx.xxxxxx/xxxx-xx');
+            setTxt('docSetor', val('setor') || '[SEU SETOR]');
+            setTxt('docObjeto', val('objeto') || '[INSERIR OBJETO]');
+            setTxt('docJustificativa', val('justificativa') || '[Insira a justificativa...]');
+            setTxt('docPrazo', val('prazoEntrega'));
+            setTxt('docGarantia', val('garantia'));
+            setTxt('docLocal', val('localEntrega') || '[ENDEREÇO DE ENTREGA]');
+            
+            const fiscal = val('fiscalNome');
+            setTxt('docFiscal', fiscal || '[NOME DO SERVIDOR]');
+            setTxt('assinaturaNome', fiscal || '[NOME DO SERVIDOR]');
+
+            // Natureza
+            const nat = document.getElementById('naturezaBem');
+            document.getElementById('docNatureza').innerText = nat.value === 'comuns' ? 'COMUNS' : 'ESPECIAIS';
+
+            // Tabela
+            const tbody = document.querySelector('#docTable tbody');
+            tbody.innerHTML = '';
+            
+            let totalGeral = 0;
+            const items = document.querySelectorAll('.item-row');
+            
+            items.forEach((row, index) => {
+                const desc = row.querySelector('.item-desc').value || '';
+                const unid = row.querySelector('.item-unid').value || '';
+                const qtd = parseFloat(row.querySelector('.item-qtd').value) || 0;
+                const valor = parseFloat(row.querySelector('.item-val').value) || 0;
+                const total = qtd * valor;
+                totalGeral += total;
+
+                if (desc || qtd > 0) {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="text-align: center; border: 1px solid black; padding: 4px;">${index + 1}</td>
+                        <td style="border: 1px solid black; padding: 4px;">${desc}</td>
+                        <td style="text-align: center; border: 1px solid black; padding: 4px;">${unid}</td>
+                        <td style="text-align: center; border: 1px solid black; padding: 4px;">${qtd}</td>
+                        <td style="text-align: right; border: 1px solid black; padding: 4px;">${formatMoney(valor)}</td>
+                        <td style="text-align: right; border: 1px solid black; padding: 4px;">${formatMoney(total)}</td>
+                    `;
+                    tbody.appendChild(tr);
+                }
+            });
+
+            document.getElementById('docValorTotal').innerText = formatMoney(totalGeral);
+        }
+
+        // --- SISTEMA DE EXPORTAÇÃO (WORD) ---
+        function exportWord() {
+            const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Termo de Referência</title></head><body>";
+            const footer = "</body></html>";
+            const content = document.getElementById("documentContent").innerHTML;
+            
+            const sourceHTML = header + content + footer;
+            
+            const source = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(sourceHTML);
+            const fileDownload = document.createElement("a");
+            document.body.appendChild(fileDownload);
+            fileDownload.href = source;
+            fileDownload.download = 'Termo_de_Referencia_' + (val('nup').replace(/[^0-9]/g, '') || 'Novo') + '.doc';
+            fileDownload.click();
+            document.body.removeChild(fileDownload);
+        }
+
+        // --- SISTEMA DE SALVAMENTO AUTOMÁTICO (LOCALSTORAGE) ---
+        function saveToStorage() {
+            const data = {
+                orgao: val('orgaoNome'),
+                nup: val('nup'),
+                setor: val('setor'),
+                objeto: val('objeto'),
+                natureza: document.getElementById('naturezaBem').value,
+                justificativa: val('justificativa'),
+                prazo: val('prazoEntrega'),
+                garantia: val('garantia'),
+                local: val('localEntrega'),
+                fiscal: val('fiscalNome'),
+                items: []
+            };
+
+            document.querySelectorAll('.item-row').forEach(row => {
+                data.items.push({
+                    desc: row.querySelector('.item-desc').value,
+                    unid: row.querySelector('.item-unid').value,
+                    qtd: row.querySelector('.item-qtd').value,
+                    val: row.querySelector('.item-val').value
+                });
+            });
+
+            localStorage.setItem('tr_draft_v2', JSON.stringify(data));
+            
+            // Feedback visual
+            const status = document.getElementById('saveStatus');
+            status.classList.remove('hidden');
+            setTimeout(() => status.classList.add('hidden'), 2000);
+        }
+
+        function loadFromStorage() {
+            const saved = localStorage.getItem('tr_draft_v2');
+            if (saved) {
+                const data = JSON.parse(saved);
+                document.getElementById('orgaoNome').value = data.orgao || '';
+                document.getElementById('nup').value = data.nup || '';
+                document.getElementById('setor').value = data.setor || '';
+                document.getElementById('objeto').value = data.objeto || '';
+                document.getElementById('naturezaBem').value = data.natureza || 'comuns';
+                document.getElementById('justificativa').value = data.justificativa || '';
+                document.getElementById('prazoEntrega').value = data.prazo || '30';
+                document.getElementById('garantia').value = data.garantia || '12';
+                document.getElementById('localEntrega').value = data.local || '';
+                document.getElementById('fiscalNome').value = data.fiscal || '';
+
+                // Recriar itens
+                if (data.items && data.items.length > 0) {
+                    data.items.forEach(item => addItem(item));
+                }
+            }
+        }
+
+        function clearForm() {
+            if(confirm('Tem certeza? Isso apagará todos os dados digitados.')) {
+                localStorage.removeItem('tr_draft_v2');
+                location.reload();
+            }
+        }
+
+        // Helpers
+        function val(id) { return document.getElementById(id).value; }
+        function setTxt(id, txt) { 
+            const el = document.getElementById(id);
+            if(el) el.innerText = txt; 
+        }
+        function formatMoney(n) { return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+    </script>
+</body>
+</html>
