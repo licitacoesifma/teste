@@ -180,9 +180,9 @@
       <label class="lbl">Como vai ser o bingo?</label>
       <div class="mode-options">
         <label class="mode-option"><input type="radio" name="modoHome" value="unico">
-          <span>Um ganhador só<small>Quem fechar a primeira linha, coluna ou diagonal ganha e a rodada encerra.</small></span></label>
+          <span>Um bingo por pessoa<small>O jogo continua: quem já bingou segue marcando a cartela, mas não binga de novo nesta rodada — e quem ainda não bingou continua com chance.</small></span></label>
         <label class="mode-option"><input type="radio" name="modoHome" value="multiplo" checked>
-          <span>Vários bingos<small>A mesma pessoa pode bingar mais de uma vez: cada linha, coluna ou diagonal vale um bingo e o jogo continua.</small></span></label>
+          <span>Vários bingos por pessoa<small>A mesma pessoa pode bingar mais de uma vez: cada linha, coluna ou diagonal vale um bingo e o jogo continua.</small></span></label>
       </div>
       <button class="btn btn-gold btn-big" id="btnCreate">Criar sala e sortear</button>
       <div class="steps">
@@ -237,8 +237,8 @@
       <button class="btn btn-gold btn-big" id="btnDraw">Sortear pedra</button>
       <div class="controls">
         <select id="modoSelect" class="full" aria-label="Modo do bingo">
-          <option value="unico">Modo: um ganhador só (primeiro bingo encerra)</option>
-          <option value="multiplo">Modo: vários bingos (mesma pessoa pode bingar de novo)</option>
+          <option value="unico">Modo: um bingo por pessoa (quem bingou não binga de novo)</option>
+          <option value="multiplo">Modo: vários bingos por pessoa (mesma pessoa pode bingar de novo)</option>
         </select>
         <select id="autoDraw" aria-label="Sorteio automático">
           <option value="0">Sorteio manual</option>
@@ -345,7 +345,7 @@ const isHost = !!(room && !forcePlayer && localStorage.getItem("bingo-host-"+roo
 let clientId = localStorage.getItem("bingo-client-id");
 if(!clientId){ clientId = "c"+Math.random().toString(36).slice(2,10); localStorage.setItem("bingo-client-id", clientId); }
 
-let game = { rodada:1, drawn:[], bingoLog:[], modo:"multiplo", encerrado:false, updatedAt:0 };   // estado vindo do anfitrião
+let game = { rodada:1, drawn:[], bingoLog:[], modo:"multiplo", updatedAt:0 };   // estado vindo do anfitrião
 let connected = false;
 let mqttClient = null;
 const TOPIC = room ? "bingo-online/v1/"+room+"/" : "";
@@ -465,7 +465,7 @@ function connect(onMessage){
         const s=JSON.parse(text);
         if(s && Array.isArray(s.drawn) && s.updatedAt>game.updatedAt){
           const isNewBall = s.drawn.length>game.drawn.length && s.rodada===game.rodada;
-          game={ rodada:s.rodada||1, modo:s.modo==="unico"?"unico":"multiplo", encerrado:!!s.encerrado, drawn:s.drawn.filter(n=>n>=1&&n<=75), bingoLog:(Array.isArray(s.bingoLog)?s.bingoLog:[]).filter(e=>isHost || e.playerId===clientId), updatedAt:s.updatedAt };
+          game={ rodada:s.rodada||1, modo:s.modo==="unico"?"unico":"multiplo", drawn:s.drawn.filter(n=>n>=1&&n<=75), bingoLog:(Array.isArray(s.bingoLog)?s.bingoLog:[]).filter(e=>isHost || e.playerId===clientId), updatedAt:s.updatedAt };
           onMessage.onState(isNewBall);
         }
       }catch(e){}
@@ -611,13 +611,12 @@ function scoreboardHTML(){
 function playerLink(){
   return location.origin+location.pathname+"?sala="+room;
 }
-function rodadaEncerrada(){
-  return game.modo==="unico" && (game.bingoLog||[]).length>0;
+function jaBingou(playerKey){
+  return (game.bingoLog||[]).some(e=>(e.playerId||e.name)===playerKey);
 }
 function publishState(){
   game.updatedAt=Date.now();
-  game.encerrado=rodadaEncerrada();
-  publish("estado", { rodada:game.rodada, modo:game.modo||"multiplo", encerrado:game.encerrado,
+  publish("estado", { rodada:game.rodada, modo:game.modo||"multiplo",
                       drawn:game.drawn, bingoLog:game.bingoLog, updatedAt:game.updatedAt }, true);
   localStorage.setItem("bingo-game-"+room, JSON.stringify(game));
 }
@@ -627,14 +626,11 @@ function renderHost(newBall){
   paintBall("host", game.drawn);
   paintBoard($("hostBoard"), game.drawn);
   $("hostBoardCount").textContent=game.drawn.length+" de 75 pedras sorteadas";
-  const encerrada=rodadaEncerrada();
-  $("btnDraw").disabled = drawing || encerrada || game.drawn.length>=75;
-  $("btnDraw").textContent = encerrada ? "Rodada encerrada — teve bingo!"
-    : game.drawn.length>=75 ? "Acabaram as pedras!" : "Sortear pedra";
+  $("btnDraw").disabled = drawing || game.drawn.length>=75;
+  $("btnDraw").textContent = game.drawn.length>=75 ? "Acabaram as pedras!" : "Sortear pedra";
   $("modoSelect").value=game.modo||"multiplo";
   $("modoSelect").disabled=game.drawn.length>0;
   $("modoSelect").title=game.drawn.length>0 ? "O modo só muda antes da primeira pedra (ou na nova rodada)" : "";
-  $("autoDraw").disabled=encerrada;
   $("btnUndo").disabled = !game.drawn.length || drawing;
   if(newBall) popBall("host");
   renderLastBingo($("hostWinner"));
@@ -655,7 +651,7 @@ function renderLastBingo(box){
   box.innerHTML='<div class="winner-banner"><div class="t">BINGO!</div><p>'+
     esc(last.name)+" fechou "+esc((last.lines||[]).map(l=>l.tipo.toLowerCase()).join(" + "))+
     " na pedra "+last.drawnCount+(total?" · já são "+total.count+(total.count===1?" bingo":" bingos")+" dele(a)":"")+
-    (game.modo==="unico" ? ". Ganhou a rodada!</p></div>" : ". O jogo continua!</p></div>");
+    (game.modo==="unico" ? ". O jogo continua — ele(a) não binga de novo nesta rodada.</p></div>" : ". O jogo continua!</p></div>");
 }
 function renderClaims(){
   const log=(game.bingoLog||[]).slice().reverse();
@@ -718,8 +714,8 @@ function stopAuto(){ if(autoTimer){ clearInterval(autoTimer); autoTimer=null; } 
 function handleClaim(claim){
     if(claimsSeen.has(claim.id)) return;
     claimsSeen.add(claim.id);
-    if(rodadaEncerrada()){
-      invalidClaims.push({ name:String(claim.name).slice(0,30), motivo:"a rodada já tinha encerrado com o primeiro bingo" });
+    if(game.modo==="unico" && jaBingou(claim.playerId||claim.name)){
+      invalidClaims.push({ name:String(claim.name).slice(0,30), motivo:"já bingou nesta rodada (um bingo por pessoa)" });
       renderClaims(); return;
     }
     if(claim.rodada && claim.rodada!==game.rodada) return;
@@ -740,6 +736,7 @@ function handleClaim(claim){
       if(claimedLineKeys.has(playerKey+"|"+game.rodada+"|"+id)) duplicateLines.push(line);
       else validLines.push(line);
     }
+    if(game.modo==="unico" && validLines.length>1) validLines.length=1;
     if(validLines.length){
       validLines.forEach(l=>claimedLineKeys.add(playerKey+"|"+game.rodada+"|"+l.id));
       game.bingoLog.push({
@@ -747,10 +744,8 @@ function handleClaim(claim){
         lines:validLines.map(l=>({id:l.id, tipo:l.tipo})),
         drawnCount:game.drawn.length, at:Date.now()
       });
-      pendingBingos = game.modo==="unico" ? [] :
-        pendingBingos.filter(p=>!((p.playerId||p.name)===playerKey &&
-          (p.lines||[]).some(l=>validLines.some(v=>v.id===l.id))));
-      if(game.modo==="unico"){ stopAuto(); const ad=$("autoDraw"); if(ad) ad.value="0"; }
+      pendingBingos=pendingBingos.filter(p=>!((p.playerId||p.name)===playerKey &&
+        (game.modo==="unico" || (p.lines||[]).some(l=>validLines.some(v=>v.id===l.id)))));
       publishState(); renderHost(false); confetti(); alertSound();
       const total=scoreboard().find(r=>r.name===String(claim.name).slice(0,30));
       toast("BINGO! "+claim.name+" fechou "+validLines.map(l=>l.tipo.toLowerCase()).join(" + ")+
@@ -763,7 +758,7 @@ function handleClaim(claim){
 }
 
 function handleDetected(det){
-  if(rodadaEncerrada()) return;
+  if(game.modo==="unico" && jaBingou(det.playerId||det.name)) return;
   if(det.rodada && det.rodada!==game.rodada) return;
   const drawnSet=new Set(game.drawn);
   const card=Array.isArray(det.card)?det.card:[];
@@ -780,6 +775,7 @@ function handleDetected(det){
       !pendingBingos.some(p=>(p.playerId||p.name)===playerKey &&
         (p.lines||[]).some(l=>l.id===line.id)));
   if(!validLines.length) return;
+  if(game.modo==="unico" && validLines.length>1) validLines.length=1;
   pendingBingos.push({
     id:det.id||(playerKey+"-"+Date.now()), playerId:det.playerId||"",
     name:String(det.name).slice(0,30),
@@ -829,8 +825,8 @@ function startHost(){
     localStorage.setItem("bingo-modo", game.modo);
     publishState(); renderHost(false);
     toast(game.modo==="unico"
-      ? "Modo: um ganhador só. O primeiro bingo encerra a rodada."
-      : "Modo: vários bingos. A mesma pessoa pode bingar mais de uma vez.");
+      ? "Modo: um bingo por pessoa. Quem bingou continua no jogo, mas não binga de novo."
+      : "Modo: vários bingos por pessoa. A mesma pessoa pode bingar mais de uma vez.");
   });
   $("btnDraw").addEventListener("click", drawBall);
   $("btnUndo").addEventListener("click", ()=>{
@@ -845,7 +841,7 @@ function startHost(){
   $("btnReset").addEventListener("click", ()=>{
     if(!confirm("Começar uma nova rodada? As pedras voltam para o globo e cada participante recebe uma cartela nova.")) return;
     stopAuto(); $("autoDraw").value="0";
-    game={ rodada:game.rodada+1, drawn:[], bingoLog:[], modo:game.modo||"multiplo", encerrado:false, updatedAt:Date.now() };
+    game={ rodada:game.rodada+1, drawn:[], bingoLog:[], modo:game.modo||"multiplo", updatedAt:Date.now() };
     claimsSeen.clear(); claimedLineKeys.clear(); invalidClaims.length=0; pendingBingos=[];
     publishState(); renderHost(false);
     toast("Rodada "+game.rodada+" pronta. Boa sorte!");
@@ -875,6 +871,7 @@ let manualWarned=false;
 const autoNotified=new Set(); // linhas já avisadas automaticamente ao anfitrião
 function detectBingos(){
   if(!me.name || !me.card.length) return;
+  if(game.modo==="unico" && myClaimedIds().size>0) return; // já bingou: sem novo aviso
   const drawnSet=new Set(game.drawn), claimed=myClaimedIds();
   const winning=winningLines(me.card, drawnSet).filter(l=>!claimed.has(l.id));
   const winningIds=new Set(winning.map(l=>l.id));
@@ -912,9 +909,9 @@ function renderPlayer(newBall){
   $("playerCode").textContent=room;
   $("playerRound").textContent="rodada "+game.rodada;
   $("playerHello").textContent=me.name ? "Boa sorte, "+me.name+"!" : "Boa sorte!";
-  $("playerMode").textContent = game.encerrado ? "Rodada encerrada"
-    : game.modo==="unico" ? "Um ganhador só: o primeiro bingo encerra"
-    : "Vários bingos: pode bingar mais de uma vez";
+  $("playerMode").textContent = game.modo==="unico"
+    ? "Um bingo por pessoa: quem bingou não binga de novo"
+    : "Vários bingos por pessoa: pode bingar mais de uma vez";
   $("playerDrawnCount").textContent=game.drawn.length+(game.drawn.length===1?" pedra":" pedras");
   paintBall("player", game.drawn);
   paintBoard($("playerBoard"), game.drawn);
@@ -950,14 +947,16 @@ function renderCard(){
   const unmarkedWin=lines.filter(l=>!claimed.has(l.id) &&
     !l.cells.every(i=>me.card[i]===0 || markedSet.has(me.card[i])));
   const btn=$("btnBingo");
-  btn.disabled=!newLines.length || !!game.encerrado;
-  btn.textContent = newLines.length>1 ? "GRITAR BINGO ×"+newLines.length+"!"
-    : newLines.length===1 ? "GRITAR BINGO!"+(myCount?" ("+(myCount+1)+"º bingo)":"")
+  const semNovoBingo = game.modo==="unico" && myCount>0;
+  btn.disabled=!newLines.length || semNovoBingo;
+  btn.textContent = semNovoBingo ? "Você já bingou nesta rodada"
+    : game.modo!=="unico" && newLines.length>1 ? "GRITAR BINGO ×"+newLines.length+"!"
+    : newLines.length>=1 ? "GRITAR BINGO!"+(myCount?" ("+(myCount+1)+"º bingo)":"")
     : myCount ? "Você já fez "+myCount+(myCount===1?" bingo":" bingos")+" — feche outra linha!"
     : "GRITAR BINGO!";
   const prog=$("progressLine");
   const jaFez = myCount ? "Você já fez <b>"+myCount+(myCount===1?" bingo":" bingos")+"</b>. " : "";
-  if(game.encerrado && !myCount) prog.textContent="Rodada encerrada. Aguarde o anfitrião começar a próxima.";
+  if(semNovoBingo) prog.innerHTML=jaFez+"Continue marcando a cartela — nesta rodada é <b>um bingo por pessoa</b>, então você não binga de novo.";
   else if(newLines.length) prog.innerHTML='<span class="boa">Você fechou '+
     newLines.map(l=>l.tipo.toLowerCase()).join(" + ")+'!</span> Grite BINGO para contar.';
   else if(unmarkedWin.length) prog.innerHTML='<span class="boa">Você completou '+
@@ -1033,7 +1032,8 @@ function startPlayer(){
     toast("Cartela nova na mão!");
   });
   $("btnBingo").addEventListener("click", ()=>{
-    const newLines=myNewLines();
+    let newLines=myNewLines();
+    if(game.modo==="unico") newLines=newLines.slice(0,1);
     if(!newLines.length) return;
     me.claimed=[...myClaimedIds(), ...newLines.map(l=>l.id)];
     saveMe();
