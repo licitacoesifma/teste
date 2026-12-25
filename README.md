@@ -27,9 +27,11 @@ reabrir, a cartela e as marcações continuam salvas no aparelho.
 
 É um site estático de um arquivo só (`index.html`), hospedado no GitHub Pages.
 A sincronização ao vivo entre os celulares (pedras sorteadas, presença dos
-participantes e gritos de bingo) usa canais públicos MQTT sobre WebSocket
-(EMQX, HiveMQ e Eclipse, todos ao mesmo tempo — se um cair, o jogo segue
-pelos outros), com um tópico por sala: `bingo-online/v1/<SALA>/...`.
-O estado da rodada fica retido no canal, por isso quem entra depois já recebe
-o andamento da partida. Não há servidor próprio nem cadastro: o código da sala
-(6 caracteres) é a chave de acesso, então compartilhe o link só com quem vai jogar.
+participantes e gritos de bingo) usa canais públicos gratuitos, todos ao mesmo
+tempo — se um cair, o jogo segue pelos outros: MQTT sobre WebSocket (EMQX,
+HiveMQ e Eclipse, tópico `bingo-online/v1/<SALA>/...`) e um canal HTTPS comum
+(ntfy.sh, tópico `bingo-online-<sala>`), que funciona até em rede que bloqueia
+as portas dos demais. O estado da rodada fica retido nos canais, por isso quem
+entra depois já recebe o andamento da partida. Não há servidor próprio nem
+cadastro: o código da sala (6 caracteres) é a chave de acesso, então
+compartilhe o link só com quem vai jogar.

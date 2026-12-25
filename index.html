@@ -428,54 +428,80 @@ const BROKERS = [
   "wss://mqtt.eclipseprojects.io:443/mqtt"
 ];
 const mqttClients = [];
+let ntfyOpen = false;
 function refreshConn(){
-  connected = mqttClients.some(c=>c.connected);
-  setConn(connected ? "on" : (mqttClients.length ? "wait" : "off"));
+  connected = ntfyOpen || mqttClients.some(c=>c.connected);
+  setConn(connected ? "on" : "wait");
 }
 function connect(onMessage){
-  if(typeof mqtt==="undefined"){ setConn("off"); toast("Não carregou o canal ao vivo. Confira a internet e recarregue."); return; }
   setConn("wait");
-  const willTopic = TOPIC+"presenca/"+clientId;
-  for(const url of BROKERS){
-    const client = mqtt.connect(url, {
-      clientId:"bingo-"+clientId+"-"+Math.random().toString(36).slice(2,7),
-      clean:true, reconnectPeriod:3000, connectTimeout:9000, keepalive:30,
-      will:{ topic:willTopic, payload:"", qos:1, retain:true }
-    });
-    mqttClients.push(client);
-    client.on("connect", ()=>{
-      refreshConn();
-      client.subscribe([TOPIC+"estado", TOPIC+"bingo", TOPIC+"presenca/#"], {qos:1});
-      if(onMessage.onConnect) onMessage.onConnect();
-    });
-    client.on("reconnect", refreshConn);
-    client.on("offline", refreshConn);
-    client.on("error", refreshConn);
-    client.on("message", (topic, payload)=>{
-      const text=payload.toString();
-      if(topic===TOPIC+"estado"){
-        if(!text) return;
-        try{
-          const s=JSON.parse(text);
-          if(s && Array.isArray(s.drawn) && s.updatedAt>game.updatedAt){
-            const isNewBall = s.drawn.length>game.drawn.length && s.rodada===game.rodada;
-            game={ rodada:s.rodada||1, drawn:s.drawn.filter(n=>n>=1&&n<=75), winner:s.winner||null, updatedAt:s.updatedAt };
-            onMessage.onState(isNewBall);
-          }
-        }catch(e){}
-      } else if(topic===TOPIC+"bingo"){
-        try{ const c=JSON.parse(text); if(c && c.name) onMessage.onClaim && onMessage.onClaim(c); }catch(e){}
-      } else if(topic.startsWith(TOPIC+"presenca/")){
-        onMessage.onPresence && onMessage.onPresence(topic.split("/").pop(), text);
-      }
-    });
+  const route = (topic, text)=>{
+    if(topic===TOPIC+"estado"){
+      if(!text) return;
+      try{
+        const s=JSON.parse(text);
+        if(s && Array.isArray(s.drawn) && s.updatedAt>game.updatedAt){
+          const isNewBall = s.drawn.length>game.drawn.length && s.rodada===game.rodada;
+          game={ rodada:s.rodada||1, drawn:s.drawn.filter(n=>n>=1&&n<=75), winner:s.winner||null, updatedAt:s.updatedAt };
+          onMessage.onState(isNewBall);
+        }
+      }catch(e){}
+    } else if(topic===TOPIC+"bingo"){
+      try{ const c=JSON.parse(text); if(c && c.name) onMessage.onClaim && onMessage.onClaim(c); }catch(e){}
+    } else if(topic.startsWith(TOPIC+"presenca/")){
+      onMessage.onPresence && onMessage.onPresence(topic.split("/").pop(), text);
+    }
+  };
+  /* Canal HTTPS comum (ntfy.sh): funciona até em rede que bloqueia
+     as portas dos outros canais. since=2h traz o andamento para quem entra depois. */
+  try{
+    const es = new EventSource("https://ntfy.sh/bingo-online-"+room.toLowerCase()+"/sse?since=2h");
+    es.onopen = ()=>{ ntfyOpen=true; refreshConn(); if(onMessage.onConnect) onMessage.onConnect(); };
+    es.onerror = ()=>{ ntfyOpen=false; refreshConn(); };
+    es.onmessage = ev=>{
+      try{
+        const envelope=JSON.parse(ev.data);
+        if(envelope.event!=="message" || !envelope.message) return;
+        const msg=JSON.parse(envelope.message);
+        if(msg && msg.t) route(TOPIC+msg.t, JSON.stringify(msg.d));
+      }catch(e){}
+    };
+  }catch(e){}
+  if(typeof mqtt!=="undefined"){
+    const willTopic = TOPIC+"presenca/"+clientId;
+    for(const url of BROKERS){
+      const client = mqtt.connect(url, {
+        clientId:"bingo-"+clientId+"-"+Math.random().toString(36).slice(2,7),
+        clean:true, reconnectPeriod:3000, connectTimeout:9000, keepalive:30,
+        will:{ topic:willTopic, payload:"", qos:1, retain:true }
+      });
+      mqttClients.push(client);
+      client.on("connect", ()=>{
+        refreshConn();
+        client.subscribe([TOPIC+"estado", TOPIC+"bingo", TOPIC+"presenca/#"], {qos:1});
+        if(onMessage.onConnect) onMessage.onConnect();
+      });
+      client.on("reconnect", refreshConn);
+      client.on("offline", refreshConn);
+      client.on("error", refreshConn);
+      client.on("message", (topic, payload)=>route(topic, payload.toString()));
+    }
   }
-  setTimeout(()=>{ if(!connected) setConn("off"); }, 12000);
+  setTimeout(()=>{ if(!connected) setConn("off"); }, 15000);
 }
+const lastNtfySent = {};
 function publish(topic, obj, retain){
   const payload = typeof obj==="string" ? obj : JSON.stringify(obj);
   for(const client of mqttClients)
     if(client.connected) client.publish(TOPIC+topic, payload, {qos:1, retain:!!retain});
+  if(payload && lastNtfySent[topic]!==payload){
+    lastNtfySent[topic]=payload;
+    fetch("https://ntfy.sh/bingo-online-"+room.toLowerCase(), {
+      method:"POST",
+      body:JSON.stringify({ t:topic, d:typeof obj==="string" ? JSON.parse(obj||"null") : obj }),
+      keepalive:true
+    }).catch(()=>{});
+  }
 }
 
 /* ============ início ============ */
@@ -523,7 +549,7 @@ function renderHost(newBall){
 }
 function renderPlayers(){
   const now=Date.now();
-  for(const [id,p] of players) if(now-p.at>30000) players.delete(id);
+  for(const [id,p] of players) if(now-p.at>110000) players.delete(id);
   const list=[...players.values()];
   $("playersCount").textContent=list.length+(list.length===1?" participante":" participantes");
   $("playersList").innerHTML=list.map(p=>"<span>"+esc(p.name)+"</span>").join("");
@@ -750,7 +776,7 @@ function startPlayer(){
     onPresence(){},
     onClaim(){}
   });
-  setInterval(announcePresence, 10000);
+  setInterval(announcePresence, 45000);
   $("btnSaveName").addEventListener("click", ()=>{
     const name=$("playerName").value.trim().slice(0,30);
     if(!name){ toast("Digite seu nome para pegar a cartela."); return; }
