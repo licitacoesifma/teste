@@ -1,458 +1,792 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gerador de Termo de Referência - Dispensa</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-        
-        /* Estilos do Documento para Impressão/Word */
-        .document-preview {
-            font-family: 'Times New Roman', Times, serif;
-            line-height: 1.5;
-            color: #000;
-            background: white;
-            padding: 2.5cm 2cm;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-            max-width: 21cm;
-            margin: auto;
-            min-height: 29.7cm;
-        }
-        .document-preview h1 { font-size: 14pt; font-weight: bold; text-align: center; margin-bottom: 20px; }
-        .document-preview h2 { font-size: 12pt; font-weight: bold; margin-top: 20px; margin-bottom: 10px; text-transform: uppercase; }
-        .document-preview p { margin-bottom: 10px; text-align: justify; }
-        .document-preview table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
-        .document-preview th, .document-preview td { border: 1px solid black; padding: 5px; text-align: left; font-size: 11pt; }
-        
-        @media print {
-            .no-print { display: none !important; }
-            .document-preview { box-shadow: none; padding: 0; margin: 0; width: 100%; max-width: none; }
-            body { background: white; }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bingo Online — sorteie as pedras e marque no celular</title>
+<meta name="description" content="Bingo online gratuito: o anfitrião sorteia as pedras e cada participante acompanha e marca a própria cartela no celular, em tempo real.">
+<meta name="theme-color" content="#0b3d2e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23d62828'/%3E%3Ccircle cx='50' cy='50' r='30' fill='%23fff8e7'/%3E%3Ctext x='50' y='62' font-size='34' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23222'%3E75%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --felt:#0b3d2e; --felt2:#062a1f; --cream:#fff8e7; --paper:#fffdf4;
+    --ink:#1d2420; --muted:#5c6a63; --gold:#f4b942; --gold2:#d99413;
+    --b:#2563eb; --i:#d62828; --n:#1a936f; --g:#f08c00; --o:#7b2d8b;
+    --radius:18px; --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink); min-height:100dvh;
+    background:
+      radial-gradient(1100px 550px at 50% -10%, #17604a 0%, transparent 60%),
+      radial-gradient(800px 500px at 110% 110%, #12503c 0%, transparent 55%),
+      linear-gradient(180deg,var(--felt),var(--felt2));
+    padding:14px 14px calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:760px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 14px}
+  .logo{display:flex;align-items:center;gap:10px;color:var(--cream);text-decoration:none}
+  .logo .balls{display:flex}
+  .logo .mini{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:15px;border:2px solid rgba(255,255,255,.85);margin-left:-7px;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+  .logo .mini:first-child{margin-left:0}
+  .logo h1{font-size:24px;margin:0;letter-spacing:.5px;font-weight:900}
+  .logo small{display:block;font-size:11px;font-weight:600;opacity:.85;letter-spacing:.4px}
+  .pill{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.12);color:var(--cream);
+    border:1px solid rgba(255,255,255,.25);padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
+  .pill .dot{width:9px;height:9px;border-radius:50%;background:#f4b942;flex:none}
+  .pill.on .dot{background:#3ddc84}
+  .pill.off .dot{background:#ff6b6b}
+  .card{background:var(--paper);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:14px}
+  .card h2{margin:0 0 6px;font-size:21px}
+  .card p{margin:6px 0;color:var(--muted);line-height:1.45}
+  .hidden{display:none !important}
+  button{font:inherit;cursor:pointer;border:0}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;
+    padding:14px 18px;font-weight:800;font-size:16px;text-decoration:none;transition:transform .08s, filter .15s}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .btn-gold{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#3a2703;box-shadow:0 6px 16px rgba(217,148,19,.4)}
+  .btn-green{background:linear-gradient(180deg,#1a936f,#12755a);color:#fff;box-shadow:0 6px 16px rgba(18,117,90,.4)}
+  .btn-ghost{background:#eef3f0;color:var(--ink);border:1.5px solid #d7e0da}
+  .btn-danger-ghost{background:#fdf0f0;color:#b3261e;border:1.5px solid #f3cccc}
+  .btn-big{width:100%;padding:18px;font-size:19px;border-radius:16px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>*{flex:1}
+  input[type=text]{font:inherit;width:100%;padding:14px;border-radius:14px;border:2px solid #d7e0da;background:#fff;font-size:17px}
+  input[type=text]:focus{outline:none;border-color:var(--n)}
+  .code-input{text-transform:uppercase;letter-spacing:4px;text-align:center;font-weight:900;font-size:22px !important}
+  label.lbl{display:block;font-weight:800;font-size:13px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin:14px 0 7px}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  .step{background:#f2f7f3;border-radius:14px;padding:12px;text-align:center}
+  .step b{display:grid;place-items:center;width:30px;height:30px;margin:0 auto 7px;border-radius:50%;background:var(--felt);color:var(--cream)}
+  .step span{font-size:13px;color:var(--muted);line-height:1.35;display:block}
+  @media(max-width:520px){.steps{grid-template-columns:1fr}.step{display:flex;gap:10px;text-align:left;align-items:center}.step b{margin:0;flex:none}}
+
+  /* bola grande */
+  .ball-stage{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0 2px}
+  .big-ball{width:min(46vw,190px);aspect-ratio:1;border-radius:50%;position:relative;display:grid;place-items:center;
+    box-shadow:inset -14px -18px 34px rgba(0,0,0,.35), inset 10px 14px 26px rgba(255,255,255,.35), 0 16px 30px rgba(0,0,0,.3);
+    background:radial-gradient(circle at 32% 28%, #ffffff55, transparent 42%), var(--ball,#9aa5a0);color:#fff}
+  .big-ball .face{width:64%;aspect-ratio:1;border-radius:50%;background:var(--cream);display:grid;place-items:center;
+    box-shadow:inset 0 3px 10px rgba(0,0,0,.18);text-align:center}
+  .big-ball .letter{font-size:clamp(15px,4.5vw,20px);font-weight:900;letter-spacing:2px;line-height:1;color:var(--ball,#666)}
+  .big-ball .num{font-size:clamp(44px,13vw,68px);font-weight:900;line-height:1;color:var(--ink)}
+  .big-ball.waiting .num{font-size:clamp(30px,9vw,44px);color:#9aa5a0}
+  .big-ball.spin{animation:spinball .65s ease}
+  @keyframes spinball{0%{transform:rotate(0) scale(1)}35%{transform:rotate(-14deg) scale(.94)}70%{transform:rotate(10deg) scale(1.05)}100%{transform:rotate(0) scale(1)}}
+  .ball-caption{font-weight:800;color:var(--muted);font-size:14px;text-align:center}
+  .last-balls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:44px;align-items:center}
+  .chip-ball{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:16px;
+    border:2.5px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+  .chip-ball small{font-size:9px;line-height:1;letter-spacing:1px}
+  .chip-ball .n{line-height:1}
+  .chip-ball.dim{opacity:.55;transform:scale(.88)}
+
+  .room-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .room-code{font-size:30px;font-weight:900;letter-spacing:5px}
+  .room-sub{color:var(--muted);font-size:13.5px;font-weight:600}
+  .share-grid{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  #qr{background:#fff;padding:10px;border-radius:14px;border:1.5px solid #e3eae5;line-height:0}
+  #qr img,#qr canvas{width:148px;height:148px}
+  .share-actions{flex:1;min-width:210px;display:flex;flex-direction:column;gap:9px}
+  .link-box{font-size:12.5px;word-break:break-all;background:#f2f7f3;border:1.5px dashed #c4d4c9;border-radius:10px;padding:9px 11px;color:#33503f}
+
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .controls .full{grid-column:1/-1}
+  select{font:inherit;padding:13px;border-radius:14px;border:2px solid #d7e0da;background:#fff;font-weight:700;width:100%}
+  .toggle{display:flex;align-items:center;gap:9px;background:#f2f7f3;border:1.5px solid #dfe8e1;border-radius:14px;padding:12px 14px;font-weight:700;cursor:pointer}
+  .toggle input{width:20px;height:20px;accent-color:#12755a}
+
+  .board-letter{display:flex;align-items:flex-start;gap:10px;margin:10px 0}
+  .board-letter .tag{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900}
+  .board-nums{display:flex;flex-wrap:wrap;gap:5px}
+  .board-nums span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;
+    background:#eef3f0;color:#93a39a;border:1.5px solid #dde6df}
+  .board-nums span.hit{color:#fff;border-color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+  .board-nums span.last{outline:3px solid var(--gold);outline-offset:1px}
+
+  /* cartela */
+  .card-head{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:7px}
+  .card-head div{border-radius:12px;color:#fff;text-align:center;font-weight:900;font-size:24px;padding:7px 0;letter-spacing:1px}
+  .bingo-card{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+  .cell{aspect-ratio:.92;border-radius:14px;background:#fff;border:2px solid #e0e8e2;font-size:clamp(20px,6.2vw,30px);
+    font-weight:900;color:var(--ink);position:relative;display:grid;place-items:center;transition:transform .08s;padding:0}
+  .cell:active{transform:scale(.94)}
+  .cell.free{background:linear-gradient(160deg,#ffe9b8,#ffd97a);border-color:var(--gold);font-size:clamp(11px,3.4vw,14px);letter-spacing:.5px;color:#7a5200}
+  .cell.drawn{border-color:var(--gold);box-shadow:0 0 0 2px #fbe3ae}
+  .cell.drawn::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--gold2)}
+  .cell.marked{background:var(--felt);color:var(--cream);border-color:var(--felt)}
+  .cell.marked::before{content:"";position:absolute;inset:9%;border:3px solid var(--gold);border-radius:50%;opacity:.95}
+  .cell.marked::after{display:none}
+  .cell.win-line{background:#12755a;color:#fff;border-color:#12755a}
+  .cell.shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .progress-line{text-align:center;font-weight:800;margin:14px 0 4px;font-size:16px}
+  .progress-line .boa{color:#b3261e}
+  .hint{text-align:center;color:var(--muted);font-size:13.5px;margin:4px 0 0}
+
+  .winner-banner{background:linear-gradient(160deg,#ffe9b8,#ffd97a);border:2.5px solid var(--gold2);border-radius:var(--radius);
+    padding:18px;text-align:center;box-shadow:var(--shadow);margin-bottom:14px}
+  .winner-banner .t{font-size:28px;font-weight:900;letter-spacing:1px}
+  .winner-banner p{margin:6px 0 0;font-weight:700;color:#6b4a00}
+  .claim-item{display:flex;justify-content:space-between;gap:10px;background:#f2f7f3;border-radius:12px;padding:11px 14px;margin-top:9px;font-weight:700}
+  .claim-item small{color:var(--muted);font-weight:600}
+
+  #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,80px);
+    background:#14231c;color:var(--cream);padding:13px 20px;border-radius:999px;font-weight:800;font-size:15px;
+    box-shadow:0 12px 28px rgba(0,0,0,.4);opacity:0;transition:.3s;z-index:60;max-width:92vw;text-align:center;pointer-events:none}
+  #toast.show{transform:translate(-50%,0);opacity:1}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+  footer{color:rgba(255,248,231,.75);text-align:center;font-size:12.5px;margin-top:6px;line-height:1.5}
+  details{margin-top:12px}
+  summary{font-weight:800;cursor:pointer;color:#33503f;padding:6px 0}
+  .players-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+  .players-list span{background:#eef3f0;border:1.5px solid #d7e0da;border-radius:999px;padding:5px 12px;font-weight:700;font-size:13.5px}
+  .divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-weight:800;font-size:13px;margin:18px 0}
+  .divider::before,.divider::after{content:"";flex:1;height:1.5px;background:#e0e8e2}
+</style>
 </head>
-<body class="bg-slate-100 text-gray-800">
+<body>
+<canvas id="confetti"></canvas>
+<div class="wrap">
+  <header>
+    <a class="logo" href="./" aria-label="Bingo Online - início">
+      <span class="balls" aria-hidden="true">
+        <span class="mini" style="background:var(--b)">B</span><span class="mini" style="background:var(--i)">I</span><span class="mini" style="background:var(--n)">N</span><span class="mini" style="background:var(--g)">G</span><span class="mini" style="background:var(--o)">O</span>
+      </span>
+      <span><h1>BINGO ONLINE</h1><small>pedras ao vivo · cartela no celular</small></span>
+    </a>
+    <span class="pill hidden" id="connPill"><span class="dot"></span><span id="connText">conectando…</span></span>
+  </header>
 
-    <!-- Header -->
-    <header class="bg-blue-900 text-white p-4 shadow-md no-print sticky top-0 z-50">
-        <div class="container mx-auto flex justify-between items-center">
-            <h1 class="text-xl font-bold flex items-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                Gerador de TR Simplificado
-            </h1>
-            <div class="flex items-center gap-3">
-                <span id="saveStatus" class="text-xs text-blue-200 italic hidden">Salvo automaticamente</span>
-                <span class="text-xs bg-blue-800 py-1 px-3 rounded-full border border-blue-700">Lei 14.133/21</span>
-            </div>
+  <!-- INÍCIO -->
+  <section id="view-home">
+    <div class="card">
+      <h2>Vai comandar o bingo?</h2>
+      <p>Crie uma sala, compartilhe o link (ou o QR Code) e sorteie as pedras. Todo mundo acompanha e marca a própria cartela no celular, em tempo real.</p>
+      <button class="btn btn-gold btn-big" id="btnCreate">Criar sala e sortear</button>
+      <div class="steps">
+        <div class="step"><b>1</b><span>Você cria a sala e manda o link para o pessoal</span></div>
+        <div class="step"><b>2</b><span>Cada um abre no celular e recebe a sua cartela</span></div>
+        <div class="step"><b>3</b><span>Você sorteia as pedras e elas marcam tocando nos números</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Recebeu um código?</h2>
+      <p>Digite o código da sala para pegar a sua cartela.</p>
+      <label class="lbl" for="joinCode">Código da sala</label>
+      <input type="text" id="joinCode" class="code-input" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="ABC123">
+      <div style="height:12px"></div>
+      <button class="btn btn-green btn-big" id="btnJoin">Entrar e pegar minha cartela</button>
+    </div>
+  </section>
+
+  <!-- ANFITRIÃO -->
+  <section id="view-host" class="hidden">
+    <div id="hostWinner"></div>
+    <div class="card">
+      <div class="room-line">
+        <div>
+          <div class="room-sub">SALA DO BINGO · <span id="hostRound">rodada 1</span></div>
+          <div class="room-code" id="hostCode">------</div>
         </div>
-    </header>
-
-    <div class="container mx-auto p-6 flex flex-col lg:flex-row gap-8">
-        
-        <!-- LADO ESQUERDO: FORMULÁRIO -->
-        <div class="w-full lg:w-1/3 no-print">
-            <div class="bg-white p-6 rounded-lg shadow-lg h-fit sticky top-24 overflow-y-auto max-h-[85vh]">
-                <div class="flex justify-between items-center mb-4 border-b pb-2">
-                    <h2 class="text-lg font-bold text-gray-700">Dados da Requisição</h2>
-                    <button onclick="clearForm()" class="text-xs text-red-500 hover:text-red-700 underline">Limpar Tudo</button>
-                </div>
-                
-                <form id="trForm" oninput="handleInput()">
-                    <!-- Identificação do Órgão -->
-                    <div class="mb-4">
-                        <label class="block text-sm font-bold text-gray-700">Nome do Órgão / Entidade</label>
-                        <input type="text" id="orgaoNome" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500 bg-blue-50" placeholder="Ex: Prefeitura Municipal de...">
-                    </div>
-
-                    <!-- Identificação do Processo -->
-                    <div class="mb-4 grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Nº Processo (NUP)</label>
-                            <input type="text" id="nup" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm border p-2" placeholder="Ex: 12345...">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Setor Requisitante</label>
-                            <input type="text" id="setor" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm border p-2" placeholder="Ex: Almoxarifado">
-                        </div>
-                    </div>
-
-                    <!-- Objeto -->
-                    <h2 class="text-sm font-bold text-blue-800 uppercase mb-3 mt-6 border-l-4 border-blue-800 pl-2">2. O que comprar?</h2>
-                    
-                    <div class="mb-4">
-                        <label class="block text-sm font-medium text-gray-700">Objeto (Resumido)</label>
-                        <textarea id="objeto" rows="2" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm border p-2" placeholder="Ex: Aquisição de material de expediente (papel A4) para atender..."></textarea>
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="block text-sm font-medium text-gray-700">Natureza do Bem</label>
-                        <select id="naturezaBem" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm border p-2 bg-white">
-                            <option value="comuns">Bens Comuns (Padrão)</option>
-                            <option value="especiais">Bens Especiais</option>
-                        </select>
-                    </div>
-
-                    <!-- Itens -->
-                    <div class="mb-4 bg-gray-50 p-3 rounded border border-gray-200">
-                        <label class="block text-sm font-bold text-gray-700 mb-2">Lista de Itens</label>
-                        <div id="itemsList" class="space-y-3">
-                            <!-- Itens dinâmicos aqui -->
-                        </div>
-                        <button type="button" onclick="addItem()" class="mt-3 w-full py-2 px-4 border border-dashed border-blue-300 rounded-md text-blue-700 bg-blue-50 hover:bg-blue-100 font-medium text-sm flex justify-center items-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-                            Adicionar Item
-                        </button>
-                    </div>
-
-                    <!-- Justificativa -->
-                    <h2 class="text-sm font-bold text-blue-800 uppercase mb-3 mt-6 border-l-4 border-blue-800 pl-2">3. Por que comprar?</h2>
-                    <div class="mb-4">
-                        <label class="block text-sm font-medium text-gray-700">Justificativa da Necessidade</label>
-                        <textarea id="justificativa" rows="4" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm border p-2" placeholder="Explique a necessidade pública. Ex: Reposição de estoque essencial para o funcionamento..."></textarea>
-                    </div>
-
-                    <!-- Entrega e Garantia -->
-                    <h2 class="text-sm font-bold text-blue-800 uppercase mb-3 mt-6 border-l-4 border-blue-800 pl-2">4. Detalhes Técnicos</h2>
-                    
-                    <div class="grid grid-cols-2 gap-4">
-                        <div class="mb-4">
-                            <label class="block text-sm font-medium text-gray-700">Prazo Entrega (dias)</label>
-                            <input type="number" id="prazoEntrega" class="mt-1 block w-full border p-2 rounded" value="30">
-                        </div>
-                        <div class="mb-4">
-                            <label class="block text-sm font-medium text-gray-700">Garantia (meses)</label>
-                            <input type="number" id="garantia" class="mt-1 block w-full border p-2 rounded" value="12">
-                        </div>
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="block text-sm font-medium text-gray-700">Local de Entrega Completo</label>
-                        <textarea id="localEntrega" rows="2" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm border p-2" placeholder="Rua, Número, Sala, Andar, CEP..."></textarea>
-                    </div>
-
-                    <!-- Fiscalização -->
-                     <h2 class="text-sm font-bold text-blue-800 uppercase mb-3 mt-6 border-l-4 border-blue-800 pl-2">5. Responsável</h2>
-                     <div class="mb-4">
-                        <label class="block text-sm font-medium text-gray-700">Nome do Servidor (Fiscal)</label>
-                        <input type="text" id="fiscalNome" class="mt-1 block w-full border p-2 rounded" placeholder="Nome completo e matrícula se houver">
-                    </div>
-
-                </form>
-            </div>
+        <span class="pill" style="background:#eef3f0;color:var(--ink);border-color:#d7e0da"><span class="dot" style="background:#1a936f"></span><span id="playersCount">0 participantes</span></span>
+      </div>
+      <div class="share-grid">
+        <div id="qr" aria-label="QR Code do link da sala"></div>
+        <div class="share-actions">
+          <div class="link-box" id="playerLink"></div>
+          <div class="row">
+            <button class="btn btn-green" id="btnShare">Compartilhar link</button>
+            <button class="btn btn-ghost" id="btnCopy">Copiar</button>
+          </div>
+          <a class="btn btn-ghost" id="btnWhats" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
         </div>
-
-        <!-- LADO DIREITO: PREVIEW DO DOCUMENTO -->
-        <div class="w-full lg:w-2/3">
-            <!-- Barra de Ações -->
-            <div class="bg-white p-4 rounded-lg shadow-sm mb-4 no-print flex flex-col md:flex-row justify-between items-center gap-4 sticky top-4 z-40 border border-gray-200">
-                <div>
-                    <h2 class="text-lg font-bold text-gray-800">Visualização do TR</h2>
-                    <p class="text-sm text-gray-500">O documento é gerado em tempo real.</p>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    <button onclick="exportWord()" class="bg-blue-700 hover:bg-blue-800 text-white py-2 px-4 rounded shadow-sm flex items-center gap-2 font-medium transition-colors">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" />
-                        </svg>
-                        Baixar Word (.doc)
-                    </button>
-                    <button onclick="window.print()" class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 py-2 px-4 rounded shadow-sm flex items-center gap-2 transition-colors">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                        </svg>
-                        PDF / Imprimir
-                    </button>
-                </div>
-            </div>
-
-            <!-- ÁREA DO DOCUMENTO (ESTILO AGU) -->
-            <div id="documentContent" class="document-preview shadow-2xl">
-                
-                <div style="text-align: center; margin-bottom: 30px;">
-                    <p style="font-weight: bold; font-size: 14pt; margin: 0; text-transform: uppercase;">
-                        <span id="docOrgao">[NOME DO ÓRGÃO / ENTIDADE]</span>
-                    </p>
-                    <p style="margin: 0;">Setor Requisitante: <span id="docSetor">[SEU SETOR]</span></p>
-                </div>
-
-                <p style="text-align: center; font-weight: bold; font-size: 14pt; margin-bottom: 20px; text-decoration: underline;">
-                    TERMO DE REFERÊNCIA
-                </p>
-                
-                <p style="text-align: center; margin-bottom: 30px;">
-                    <strong>Processo Administrativo nº:</strong> <span id="docNup">xxxxx.xxxxxx/xxxx-xx</span>
-                </p>
-
-                <h2>1. DO OBJETO</h2>
-                <p>1.1. O presente Termo de Referência tem por objeto a <span id="docObjeto">[DESCRIÇÃO DO OBJETO]</span>, conforme condições, quantidades e exigências estabelecidas neste instrumento.</p>
-                
-                <p>1.2. Os itens a serem adquiridos estão descritos na tabela abaixo:</p>
-                
-                <table id="docTable" style="width: 100%; border-collapse: collapse; border: 1px solid black;">
-                    <thead>
-                        <tr style="background-color: #e5e7eb;">
-                            <th style="width: 5%; border: 1px solid black; padding: 4px; text-align: center;">Item</th>
-                            <th style="width: 50%; border: 1px solid black; padding: 4px;">Especificação / Descrição</th>
-                            <th style="width: 10%; border: 1px solid black; padding: 4px; text-align: center;">Unid.</th>
-                            <th style="width: 10%; border: 1px solid black; padding: 4px; text-align: center;">Qtd.</th>
-                            <th style="width: 12%; border: 1px solid black; padding: 4px; text-align: right;">V. Unit.</th>
-                            <th style="width: 13%; border: 1px solid black; padding: 4px; text-align: right;">V. Total</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <!-- Linhas inseridas via JS -->
-                    </tbody>
-                </table>
-
-                <p>1.3. Os bens objeto desta contratação são caracterizados como <span id="docNatureza" style="font-weight: bold;">COMUNS</span>, conforme justificativa constante deste termo e do Estudo Técnico Preliminar (quando houver).</p>
-                <p>1.4. O objeto desta contratação não se enquadra como bem de luxo, conforme Decreto nº 10.818, de 2021.</p>
-
-                <h2>2. DA JUSTIFICATIVA E DA NECESSIDADE</h2>
-                <p>2.1. A aquisição dos bens descritos neste Termo de Referência justifica-se pelos seguintes motivos:</p>
-                <div style="margin-left: 20px; margin-bottom: 15px; font-style: italic;">
-                    "<span id="docJustificativa">[JUSTIFICATIVA]</span>"
-                </div>
-                <p>2.2. A contratação está alinhada ao Planejamento Anual de Contratações da unidade e visa assegurar a continuidade dos serviços administrativos.</p>
-
-                <h2>3. DA ENTREGA E CRITÉRIOS DE ACEITAÇÃO</h2>
-                <p>3.1. O prazo de entrega dos bens é de <strong><span id="docPrazo">30</span> dias</strong>, contados do recebimento da Nota de Empenho ou assinatura do Contrato, em remessa única, salvo disposição em contrário ajustada entre as partes.</p>
-                <p>3.2. Os bens deverão ser entregues no seguinte endereço:</p>
-                <p style="margin-left: 20px; background-color: #f9f9f9; padding: 5px; border: 1px dashed #ccc;">
-                    <strong>Local:</strong> <span id="docLocal">[ENDEREÇO]</span>
-                </p>
-                <p>3.3. Os bens deverão ser entregues novos, de primeiro uso, em embalagens originais e lacradas, devendo estar acompanhados das respectivas Notas Fiscais.</p>
-                <p>3.4. O recebimento provisório será realizado no ato da entrega, pelo fiscal do contrato ou servidor designado. O recebimento definitivo ocorrerá após a conferência da conformidade do material com as especificações deste Termo, no prazo de até 10 (dez) dias úteis.</p>
-
-                <h2>4. DA GARANTIA</h2>
-                <p>4.1. O prazo de garantia contratual dos bens será de, no mínimo, <strong><span id="docGarantia">12</span> meses</strong>, contados a partir do recebimento definitivo, cobrindo defeitos de fabricação, vícios de qualidade ou funcionamento.</p>
-
-                <h2>5. DAS OBRIGAÇÕES DA CONTRATADA</h2>
-                <p>5.1. Entregar o objeto nas condições, prazos e locais estipulados neste Termo.</p>
-                <p>5.2. Substituir, às suas expensas, no prazo fixado pela Administração, o objeto com avarias ou defeitos.</p>
-                <p>5.3. Manter, durante a execução do contrato, todas as condições de habilitação e qualificação exigidas na contratação, em compatibilidade com as obrigações assumidas.</p>
-                <p>5.4. Responsabilizar-se pelos danos causados diretamente à Administração ou a terceiros, decorrentes de sua culpa ou dolo na execução do contrato.</p>
-
-                <h2>6. DAS INFRAÇÕES E SANÇÕES</h2>
-                <p>6.1. Comete infração administrativa, nos termos da Lei nº 14.133/2021, o contratado que der causa à inexecução parcial ou total do contrato, ou ensejar o retardamento da execução.</p>
-                <p>6.2. As sanções aplicáveis incluem advertência, multa moratória e compensatória, e impedimento de licitar e contratar, conforme regulamento do órgão e legislação vigente, garantida a prévia e ampla defesa.</p>
-
-                <h2>7. DA ESTIMATIVA DE PREÇOS</h2>
-                <p>7.1. O custo estimado total da contratação é de <strong><span id="docValorTotal">R$ 0,00</span></strong>, conforme pesquisa de preços de mercado anexa aos autos do processo.</p>
-                <p>7.2. As despesas decorrentes desta contratação correrão à conta de recursos orçamentários próprios, a serem indicados antes da emissão da Nota de Empenho.</p>
-
-                <h2>8. DA FISCALIZAÇÃO</h2>
-                <p>8.1. A execução do contrato será acompanhada e fiscalizada pelo servidor <strong><span id="docFiscal">[NOME DO SERVIDOR]</span></strong>, ou seu substituto legal, que anotará em registro próprio todas as ocorrências relacionadas com a execução do objeto, determinando o que for necessário à regularização das faltas ou defeitos observados.</p>
-
-                <div style="margin-top: 60px; text-align: center;">
-                    <p>________________________________________________</p>
-                    <p><strong><span id="assinaturaNome">[NOME DO SERVIDOR]</span></strong></p>
-                    <p>Fiscal / Responsável pela Elaboração</p>
-                    <p id="docAssinaturaData">[Data Atual]</p>
-                </div>
-
-            </div>
-        </div>
+      </div>
+      <div class="players-list" id="playersList"></div>
     </div>
 
-    <!-- Scripts de Lógica -->
-    <script>
-        let itemCount = 0;
-        let isLoaded = false;
+    <div class="card">
+      <div class="ball-stage">
+        <div class="big-ball waiting" id="hostBall" aria-live="polite">
+          <div class="face"><div><div class="letter" id="hostBallLetter">BINGO</div><div class="num" id="hostBallNum">?</div></div></div>
+        </div>
+        <div class="ball-caption" id="hostCaption">Nenhuma pedra sorteada ainda</div>
+        <div class="last-balls" id="hostLast"></div>
+      </div>
+      <button class="btn btn-gold btn-big" id="btnDraw">Sortear pedra</button>
+      <div class="controls">
+        <select id="autoDraw" aria-label="Sorteio automático">
+          <option value="0">Sorteio manual</option>
+          <option value="5">Automático a cada 5s</option>
+          <option value="10">Automático a cada 10s</option>
+          <option value="15">Automático a cada 15s</option>
+          <option value="30">Automático a cada 30s</option>
+        </select>
+        <label class="toggle"><input type="checkbox" id="voiceToggle"> Anunciar em voz alta</label>
+        <button class="btn btn-ghost" id="btnUndo">Desfazer última pedra</button>
+        <button class="btn btn-danger-ghost" id="btnReset">Nova rodada</button>
+        <a class="btn btn-ghost full" id="btnHostCard" target="_blank" rel="noopener">Também quero uma cartela (abre em outra aba)</a>
+      </div>
+      <div id="claimsBox"></div>
+    </div>
 
-        // Inicialização
-        document.addEventListener('DOMContentLoaded', () => {
-            loadFromStorage(); // Tenta carregar dados salvos
-            if (itemCount === 0) addItem(); // Se não tiver nada salvo, adiciona 1 item
-            
-            updatePreview();
-            
-            // Data atual
-            const hoje = new Date().toLocaleDateString('pt-BR', {day: 'numeric', month: 'long', year: 'numeric'});
-            document.getElementById('docAssinaturaData').innerText = `Local, ${hoje}`;
-            
-            isLoaded = true;
-        });
+    <div class="card">
+      <h2>Pedras sorteadas</h2>
+      <p id="hostBoardCount">0 de 75</p>
+      <div id="hostBoard"></div>
+    </div>
+  </section>
 
-        // Função Principal de Atualização
-        function handleInput() {
-            updatePreview();
-            if(isLoaded) saveToStorage();
-        }
+  <!-- PARTICIPANTE -->
+  <section id="view-player" class="hidden">
+    <div id="playerWinner"></div>
+    <div class="card" id="nameCard">
+      <h2>Sua cartela está quase pronta</h2>
+      <p>Como você quer ser chamado quando gritar BINGO?</p>
+      <label class="lbl" for="playerName">Seu nome</label>
+      <input type="text" id="playerName" maxlength="30" autocomplete="name" placeholder="Ex.: Maria">
+      <div style="height:12px"></div>
+      <button class="btn btn-green btn-big" id="btnSaveName">Pegar minha cartela</button>
+    </div>
 
-        // Adicionar Item no Formulário
-        function addItem(data = null) {
-            itemCount++;
-            const container = document.getElementById('itemsList');
-            const div = document.createElement('div');
-            div.className = "bg-white p-3 rounded border border-gray-200 shadow-sm relative item-row mb-2";
-            div.innerHTML = `
-                <div class="flex justify-between mb-2">
-                    <span class="font-bold text-xs text-blue-600 uppercase tracking-wider">Item ${itemCount}</span>
-                    <button type="button" onclick="removeItem(this)" class="text-red-500 text-xs hover:text-red-700 font-bold flex items-center gap-1">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" /></svg> Excluir
-                    </button>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    <input type="text" class="item-desc w-full border border-gray-300 p-2 text-sm rounded focus:ring-1 focus:ring-blue-500 outline-none" placeholder="Descrição (Ex: Caneta Esferográfica Azul)" oninput="handleInput()" value="${data ? data.desc : ''}">
-                    <div class="flex gap-2">
-                        <input type="text" class="item-unid w-1/4 border border-gray-300 p-2 text-sm rounded focus:ring-1 focus:ring-blue-500 outline-none" placeholder="Unid." oninput="handleInput()" value="${data ? data.unid : ''}">
-                        <input type="number" class="item-qtd w-1/4 border border-gray-300 p-2 text-sm rounded focus:ring-1 focus:ring-blue-500 outline-none" placeholder="Qtd" oninput="handleInput()" value="${data ? data.qtd : ''}">
-                        <input type="number" class="item-val w-2/4 border border-gray-300 p-2 text-sm rounded focus:ring-1 focus:ring-blue-500 outline-none" placeholder="R$ Unit." oninput="handleInput()" value="${data ? data.val : ''}">
-                    </div>
-                </div>
-            `;
-            container.appendChild(div);
-        }
+    <div id="playArea" class="hidden">
+      <div class="card">
+        <div class="room-line">
+          <div>
+            <div class="room-sub">SALA <b id="playerCode">------</b> · <span id="playerRound">rodada 1</span></div>
+            <div style="font-weight:900;font-size:19px" id="playerHello">Boa sorte!</div>
+          </div>
+          <span class="pill" style="background:#eef3f0;color:var(--ink);border-color:#d7e0da"><span id="playerDrawnCount">0 pedras</span></span>
+        </div>
+        <div class="ball-stage">
+          <div class="big-ball waiting" id="playerBall" aria-live="polite">
+            <div class="face"><div><div class="letter" id="playerBallLetter">BINGO</div><div class="num" id="playerBallNum">?</div></div></div>
+          </div>
+          <div class="ball-caption" id="playerCaption">Aguardando o sorteio começar…</div>
+          <div class="last-balls" id="playerLast"></div>
+        </div>
+      </div>
 
-        function removeItem(btn) {
-            btn.parentElement.parentElement.remove();
-            handleInput();
-        }
+      <div class="card">
+        <div class="card-head" aria-hidden="true">
+          <div style="background:var(--b)">B</div><div style="background:var(--i)">I</div><div style="background:var(--n)">N</div><div style="background:var(--g)">G</div><div style="background:var(--o)">O</div>
+        </div>
+        <div class="bingo-card" id="bingoCard"></div>
+        <div class="progress-line" id="progressLine">Toque nos números sorteados para marcar</div>
+        <p class="hint">O pontinho dourado mostra número que já saiu e você ainda não marcou.</p>
+        <div style="height:14px"></div>
+        <button class="btn btn-gold btn-big" id="btnBingo" disabled>GRITAR BINGO!</button>
+        <div class="controls">
+          <button class="btn btn-ghost" id="btnNewCard">Trocar cartela</button>
+          <a class="btn btn-ghost" href="./">Sair da sala</a>
+        </div>
+        <details>
+          <summary>Ver todas as pedras sorteadas</summary>
+          <div id="playerBoard"></div>
+        </details>
+      </div>
+    </div>
+  </section>
 
-        // Atualiza o documento visual
-        function updatePreview() {
-            // Campos Simples
-            setTxt('docOrgao', val('orgaoNome') || '[NOME DO ÓRGÃO]');
-            setTxt('docNup', val('nup') || 'xxxxx.xxxxxx/xxxx-xx');
-            setTxt('docSetor', val('setor') || '[SEU SETOR]');
-            setTxt('docObjeto', val('objeto') || '[INSERIR OBJETO]');
-            setTxt('docJustificativa', val('justificativa') || '[Insira a justificativa...]');
-            setTxt('docPrazo', val('prazoEntrega'));
-            setTxt('docGarantia', val('garantia'));
-            setTxt('docLocal', val('localEntrega') || '[ENDEREÇO DE ENTREGA]');
-            
-            const fiscal = val('fiscalNome');
-            setTxt('docFiscal', fiscal || '[NOME DO SERVIDOR]');
-            setTxt('assinaturaNome', fiscal || '[NOME DO SERVIDOR]');
+  <footer>
+    Bingo de 75 pedras (B 1–15 · I 16–30 · N 31–45 · G 46–60 · O 61–75).<br>
+    Vale linha, coluna, diagonal e cartela cheia. Boa sorte!
+  </footer>
+</div>
+<div id="toast" role="status"></div>
 
-            // Natureza
-            const nat = document.getElementById('naturezaBem');
-            document.getElementById('docNatureza').innerText = nat.value === 'comuns' ? 'COMUNS' : 'ESPECIAIS';
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.8.1/mqtt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+"use strict";
+/* ============ utilidades ============ */
+const $ = id => document.getElementById(id);
+const LETTERS = ["B","I","N","G","O"];
+const COLORS = {B:"#2563eb", I:"#d62828", N:"#1a936f", G:"#f08c00", O:"#7b2d8b"};
+const letterOf = n => LETTERS[Math.floor((n-1)/15)];
+const randInt = max => { const a=new Uint32Array(1); crypto.getRandomValues(a); return a[0]%max; };
+function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=randInt(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+let toastTimer=null;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),2800); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
-            // Tabela
-            const tbody = document.querySelector('#docTable tbody');
-            tbody.innerHTML = '';
-            
-            let totalGeral = 0;
-            const items = document.querySelectorAll('.item-row');
-            
-            items.forEach((row, index) => {
-                const desc = row.querySelector('.item-desc').value || '';
-                const unid = row.querySelector('.item-unid').value || '';
-                const qtd = parseFloat(row.querySelector('.item-qtd').value) || 0;
-                const valor = parseFloat(row.querySelector('.item-val').value) || 0;
-                const total = qtd * valor;
-                totalGeral += total;
+/* ============ estado ============ */
+const params = new URLSearchParams(location.search);
+const room = (params.get("sala")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
+const forcePlayer = params.get("jogar")==="1";
+const hostKeyParam = params.get("anfitriao")||"";
+if(room && hostKeyParam) localStorage.setItem("bingo-host-"+room, hostKeyParam);
+const isHost = !!(room && !forcePlayer && localStorage.getItem("bingo-host-"+room));
+let clientId = localStorage.getItem("bingo-client-id");
+if(!clientId){ clientId = "c"+Math.random().toString(36).slice(2,10); localStorage.setItem("bingo-client-id", clientId); }
 
-                if (desc || qtd > 0) {
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td style="text-align: center; border: 1px solid black; padding: 4px;">${index + 1}</td>
-                        <td style="border: 1px solid black; padding: 4px;">${desc}</td>
-                        <td style="text-align: center; border: 1px solid black; padding: 4px;">${unid}</td>
-                        <td style="text-align: center; border: 1px solid black; padding: 4px;">${qtd}</td>
-                        <td style="text-align: right; border: 1px solid black; padding: 4px;">${formatMoney(valor)}</td>
-                        <td style="text-align: right; border: 1px solid black; padding: 4px;">${formatMoney(total)}</td>
-                    `;
-                    tbody.appendChild(tr);
-                }
-            });
+let game = { rodada:1, drawn:[], winner:null, updatedAt:0 };   // estado vindo do anfitrião
+let connected = false;
+let mqttClient = null;
+const TOPIC = room ? "bingo-online/v1/"+room+"/" : "";
 
-            document.getElementById('docValorTotal').innerText = formatMoney(totalGeral);
-        }
+/* ============ cartela ============ */
+function newCard(){
+  const cols = LETTERS.map((_,c)=> shuffle(Array.from({length:15},(_,i)=>c*15+i+1)).slice(0,5));
+  const card = [];
+  for(let r=0;r<5;r++) for(let c=0;c<5;c++) card.push(cols[c][r]);
+  card[12] = 0; // centro livre
+  return card;
+}
+const LINES = [];
+for(let r=0;r<5;r++) LINES.push({tipo:"Linha", cells:[0,1,2,3,4].map(c=>r*5+c)});
+for(let c=0;c<5;c++) LINES.push({tipo:"Coluna", cells:[0,1,2,3,4].map(r=>r*5+c)});
+LINES.push({tipo:"Diagonal", cells:[0,6,12,18,24]});
+LINES.push({tipo:"Diagonal", cells:[4,8,12,16,20]});
+function winningLines(card, drawnSet){
+  return LINES.filter(l => l.cells.every(i => card[i]===0 || drawnSet.has(card[i])));
+}
+function isFullCard(card, drawnSet){ return card.every(n => n===0 || drawnSet.has(n)); }
+function closestLine(card, drawnSet){
+  let best = 99;
+  for(const l of LINES){
+    const missing = l.cells.filter(i => card[i]!==0 && !drawnSet.has(card[i])).length;
+    if(missing<best) best=missing;
+  }
+  return best;
+}
 
-        // --- SISTEMA DE EXPORTAÇÃO (WORD) ---
-        function exportWord() {
-            const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Termo de Referência</title></head><body>";
-            const footer = "</body></html>";
-            const content = document.getElementById("documentContent").innerHTML;
-            
-            const sourceHTML = header + content + footer;
-            
-            const source = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(sourceHTML);
-            const fileDownload = document.createElement("a");
-            document.body.appendChild(fileDownload);
-            fileDownload.href = source;
-            fileDownload.download = 'Termo_de_Referencia_' + (val('nup').replace(/[^0-9]/g, '') || 'Novo') + '.doc';
-            fileDownload.click();
-            document.body.removeChild(fileDownload);
-        }
+/* ============ desenho das pedras ============ */
+function paintBall(prefix, drawn){
+  const ball=$(prefix+"Ball"), letter=$(prefix+"BallLetter"), num=$(prefix+"BallNum"), cap=$(prefix+"Caption"), last=$(prefix+"Last");
+  if(!drawn.length){
+    ball.classList.add("waiting"); ball.style.setProperty("--ball","#9aa5a0");
+    letter.textContent="BINGO"; num.textContent="?";
+    cap.textContent = prefix==="host" ? "Nenhuma pedra sorteada ainda" : "Aguardando o sorteio começar…";
+    last.innerHTML="";
+    return;
+  }
+  const n = drawn[drawn.length-1], L = letterOf(n);
+  ball.classList.remove("waiting"); ball.style.setProperty("--ball", COLORS[L]);
+  letter.textContent=L; num.textContent=n;
+  cap.textContent = "Pedra "+drawn.length+" de 75 · faltam "+(75-drawn.length);
+  last.innerHTML = drawn.slice(-6,-1).reverse().map(x=>
+    '<span class="chip-ball dim" style="background:'+COLORS[letterOf(x)]+'"><span><small>'+letterOf(x)+'</small><br><span class="n">'+x+'</span></span></span>'
+  ).join("");
+}
+function paintBoard(el, drawn){
+  const set=new Set(drawn), last=drawn[drawn.length-1];
+  el.innerHTML = LETTERS.map((L,c)=>{
+    let nums="";
+    for(let n=c*15+1;n<=c*15+15;n++){
+      const hit=set.has(n);
+      nums += '<span class="'+(hit?"hit":"")+(n===last?" last":"")+'"'+(hit?' style="background:'+COLORS[L]+'"':"")+">"+n+"</span>";
+    }
+    return '<div class="board-letter"><span class="tag" style="background:'+COLORS[L]+'">'+L+'</span><div class="board-nums">'+nums+"</div></div>";
+  }).join("");
+}
+function popBall(prefix){
+  const ball=$(prefix+"Ball");
+  ball.classList.remove("spin"); void ball.offsetWidth; ball.classList.add("spin");
+  if(navigator.vibrate) navigator.vibrate(60);
+}
 
-        // --- SISTEMA DE SALVAMENTO AUTOMÁTICO (LOCALSTORAGE) ---
-        function saveToStorage() {
-            const data = {
-                orgao: val('orgaoNome'),
-                nup: val('nup'),
-                setor: val('setor'),
-                objeto: val('objeto'),
-                natureza: document.getElementById('naturezaBem').value,
-                justificativa: val('justificativa'),
-                prazo: val('prazoEntrega'),
-                garantia: val('garantia'),
-                local: val('localEntrega'),
-                fiscal: val('fiscalNome'),
-                items: []
-            };
+/* ============ confete ============ */
+function confetti(){
+  const cv=$("confetti"), ctx=cv.getContext("2d");
+  cv.width=innerWidth; cv.height=innerHeight;
+  const colors=["#2563eb","#d62828","#1a936f","#f08c00","#7b2d8b","#f4b942"];
+  const parts=Array.from({length:160},()=>({
+    x:Math.random()*cv.width, y:-20-Math.random()*cv.height*0.35,
+    w:6+Math.random()*7, h:9+Math.random()*9, vy:2.4+Math.random()*3.4,
+    vx:-1.6+Math.random()*3.2, rot:Math.random()*Math.PI, vr:-0.12+Math.random()*0.24,
+    color:colors[randInt(colors.length)]
+  }));
+  const t0=performance.now();
+  (function frame(t){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    for(const p of parts){
+      p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.fillStyle=p.color; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();
+    }
+    if(t-t0<3400) requestAnimationFrame(frame); else ctx.clearRect(0,0,cv.width,cv.height);
+  })(t0);
+}
 
-            document.querySelectorAll('.item-row').forEach(row => {
-                data.items.push({
-                    desc: row.querySelector('.item-desc').value,
-                    unid: row.querySelector('.item-unid').value,
-                    qtd: row.querySelector('.item-qtd').value,
-                    val: row.querySelector('.item-val').value
-                });
-            });
+/* ============ conexão ao vivo (MQTT) ============ */
+function setConn(state){
+  const pill=$("connPill");
+  pill.classList.remove("hidden","on","off");
+  if(state==="on"){ pill.classList.add("on"); $("connText").textContent="ao vivo"; }
+  else if(state==="off"){ pill.classList.add("off"); $("connText").textContent="sem conexão"; }
+  else $("connText").textContent="conectando…";
+}
+/* Três canais públicos ao mesmo tempo: publica em todos os que estiverem de pé
+   e aproveita o primeiro que entregar. Se um cair, o jogo segue pelos outros. */
+const BROKERS = [
+  "wss://broker.emqx.io:8084/mqtt",
+  "wss://broker.hivemq.com:8884/mqtt",
+  "wss://mqtt.eclipseprojects.io:443/mqtt"
+];
+const mqttClients = [];
+function refreshConn(){
+  connected = mqttClients.some(c=>c.connected);
+  setConn(connected ? "on" : (mqttClients.length ? "wait" : "off"));
+}
+function connect(onMessage){
+  if(typeof mqtt==="undefined"){ setConn("off"); toast("Não carregou o canal ao vivo. Confira a internet e recarregue."); return; }
+  setConn("wait");
+  const willTopic = TOPIC+"presenca/"+clientId;
+  for(const url of BROKERS){
+    const client = mqtt.connect(url, {
+      clientId:"bingo-"+clientId+"-"+Math.random().toString(36).slice(2,7),
+      clean:true, reconnectPeriod:3000, connectTimeout:9000, keepalive:30,
+      will:{ topic:willTopic, payload:"", qos:1, retain:true }
+    });
+    mqttClients.push(client);
+    client.on("connect", ()=>{
+      refreshConn();
+      client.subscribe([TOPIC+"estado", TOPIC+"bingo", TOPIC+"presenca/#"], {qos:1});
+      if(onMessage.onConnect) onMessage.onConnect();
+    });
+    client.on("reconnect", refreshConn);
+    client.on("offline", refreshConn);
+    client.on("error", refreshConn);
+    client.on("message", (topic, payload)=>{
+      const text=payload.toString();
+      if(topic===TOPIC+"estado"){
+        if(!text) return;
+        try{
+          const s=JSON.parse(text);
+          if(s && Array.isArray(s.drawn) && s.updatedAt>game.updatedAt){
+            const isNewBall = s.drawn.length>game.drawn.length && s.rodada===game.rodada;
+            game={ rodada:s.rodada||1, drawn:s.drawn.filter(n=>n>=1&&n<=75), winner:s.winner||null, updatedAt:s.updatedAt };
+            onMessage.onState(isNewBall);
+          }
+        }catch(e){}
+      } else if(topic===TOPIC+"bingo"){
+        try{ const c=JSON.parse(text); if(c && c.name) onMessage.onClaim && onMessage.onClaim(c); }catch(e){}
+      } else if(topic.startsWith(TOPIC+"presenca/")){
+        onMessage.onPresence && onMessage.onPresence(topic.split("/").pop(), text);
+      }
+    });
+  }
+  setTimeout(()=>{ if(!connected) setConn("off"); }, 12000);
+}
+function publish(topic, obj, retain){
+  const payload = typeof obj==="string" ? obj : JSON.stringify(obj);
+  for(const client of mqttClients)
+    if(client.connected) client.publish(TOPIC+topic, payload, {qos:1, retain:!!retain});
+}
 
-            localStorage.setItem('tr_draft_v2', JSON.stringify(data));
-            
-            // Feedback visual
-            const status = document.getElementById('saveStatus');
-            status.classList.remove('hidden');
-            setTimeout(() => status.classList.add('hidden'), 2000);
-        }
+/* ============ início ============ */
+function makeRoomCode(){
+  const chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let code=""; for(let i=0;i<6;i++) code+=chars[randInt(chars.length)];
+  return code;
+}
+$("btnCreate").addEventListener("click", ()=>{
+  const code=makeRoomCode();
+  localStorage.setItem("bingo-host-"+code, Math.random().toString(36).slice(2,12));
+  location.search="?sala="+code;
+});
+$("btnJoin").addEventListener("click", ()=>{
+  const code=$("joinCode").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(code.length<4){ toast("Digite o código da sala (6 letras/números)."); return; }
+  location.search="?sala="+code+"&jogar=1";
+});
+$("joinCode").addEventListener("keydown", e=>{ if(e.key==="Enter") $("btnJoin").click(); });
 
-        function loadFromStorage() {
-            const saved = localStorage.getItem('tr_draft_v2');
-            if (saved) {
-                const data = JSON.parse(saved);
-                document.getElementById('orgaoNome').value = data.orgao || '';
-                document.getElementById('nup').value = data.nup || '';
-                document.getElementById('setor').value = data.setor || '';
-                document.getElementById('objeto').value = data.objeto || '';
-                document.getElementById('naturezaBem').value = data.natureza || 'comuns';
-                document.getElementById('justificativa').value = data.justificativa || '';
-                document.getElementById('prazoEntrega').value = data.prazo || '30';
-                document.getElementById('garantia').value = data.garantia || '12';
-                document.getElementById('localEntrega').value = data.local || '';
-                document.getElementById('fiscalNome').value = data.fiscal || '';
+/* ============ anfitrião ============ */
+const players = new Map(); // id -> {name, at}
+let autoTimer=null, drawing=false;
+const claimsSeen = new Set();
 
-                // Recriar itens
-                if (data.items && data.items.length > 0) {
-                    data.items.forEach(item => addItem(item));
-                }
-            }
-        }
+function playerLink(){
+  return location.origin+location.pathname+"?sala="+room;
+}
+function publishState(){
+  game.updatedAt=Date.now();
+  publish("estado", { rodada:game.rodada, drawn:game.drawn, winner:game.winner, updatedAt:game.updatedAt }, true);
+  localStorage.setItem("bingo-game-"+room, JSON.stringify(game));
+}
+function renderHost(newBall){
+  $("hostCode").textContent=room;
+  $("hostRound").textContent="rodada "+game.rodada;
+  paintBall("host", game.drawn);
+  paintBoard($("hostBoard"), game.drawn);
+  $("hostBoardCount").textContent=game.drawn.length+" de 75 pedras sorteadas";
+  $("btnDraw").disabled = drawing || game.drawn.length>=75;
+  $("btnDraw").textContent = game.drawn.length>=75 ? "Acabaram as pedras!" : "Sortear pedra";
+  $("btnUndo").disabled = !game.drawn.length || drawing;
+  if(newBall) popBall("host");
+  renderWinner($("hostWinner"), true);
+}
+function renderPlayers(){
+  const now=Date.now();
+  for(const [id,p] of players) if(now-p.at>30000) players.delete(id);
+  const list=[...players.values()];
+  $("playersCount").textContent=list.length+(list.length===1?" participante":" participantes");
+  $("playersList").innerHTML=list.map(p=>"<span>"+esc(p.name)+"</span>").join("");
+}
+function renderWinner(box, host){
+  if(!game.winner){ box.innerHTML=""; return; }
+  box.innerHTML='<div class="winner-banner"><div class="t">BINGO!</div><p>'+
+    esc(game.winner.name)+" fez "+esc(game.winner.tipo.toLowerCase())+" na pedra "+game.winner.drawnCount+
+    (host ? ". Confira a cartela abaixo e, quando quiser, comece uma nova rodada ou continue sorteando." : "!")+"</p></div>";
+}
+function speak(n){
+  if(!$("voiceToggle").checked || !window.speechSynthesis) return;
+  const u=new SpeechSynthesisUtterance(letterOf(n)+", "+n);
+  u.lang="pt-BR"; u.rate=0.92;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+function drawBall(){
+  if(drawing || game.drawn.length>=75) return;
+  drawing=true; renderHost(false);
+  const remaining=[];
+  for(let n=1;n<=75;n++) if(!game.drawn.includes(n)) remaining.push(n);
+  const chosen=remaining[randInt(remaining.length)];
+  // animação: a bola gira mostrando números até parar na pedra sorteada
+  const ball=$("hostBall"), letter=$("hostBallLetter"), num=$("hostBallNum");
+  ball.classList.remove("waiting");
+  let ticks=0;
+  const iv=setInterval(()=>{
+    const fake=remaining[randInt(remaining.length)];
+    ball.style.setProperty("--ball", COLORS[letterOf(fake)]);
+    letter.textContent=letterOf(fake); num.textContent=fake;
+    if(++ticks>=9){
+      clearInterval(iv);
+      game.drawn.push(chosen);
+      drawing=false;
+      publishState(); renderHost(true); speak(chosen);
+    }
+  },75);
+}
+function stopAuto(){ if(autoTimer){ clearInterval(autoTimer); autoTimer=null; } }
+function startHost(){
+  $("view-home").classList.add("hidden");
+  $("view-host").classList.remove("hidden");
+  const saved=localStorage.getItem("bingo-game-"+room);
+  if(saved){ try{ const s=JSON.parse(saved); if(s && Array.isArray(s.drawn)) game=s; }catch(e){} }
+  $("playerLink").textContent=playerLink();
+  $("btnHostCard").href=playerLink()+"&jogar=1";
+  $("btnWhats").href="https://wa.me/?text="+encodeURIComponent("Bora jogar bingo! Abra o link, pegue sua cartela e marque no celular: "+playerLink()+" (sala "+room+")");
+  if(window.QRCode) new QRCode($("qr"), { text:playerLink(), width:296, height:296, correctLevel:QRCode.CorrectLevel.M });
+  else $("qr").textContent=room;
+  renderHost(false); renderPlayers();
+  setInterval(renderPlayers, 8000);
 
-        function clearForm() {
-            if(confirm('Tem certeza? Isso apagará todos os dados digitados.')) {
-                localStorage.removeItem('tr_draft_v2');
-                location.reload();
-            }
-        }
+  connect({
+    onConnect(){ publishState(); },
+    onState(){ /* o anfitrião é a fonte do estado; ignora ecos antigos */ },
+    onPresence(id, text){
+      if(id===clientId) return;
+      if(!text){ players.delete(id); }
+      else { try{ const p=JSON.parse(text); if(p.name) players.set(id,{name:String(p.name).slice(0,30), at:p.at||Date.now()}); }catch(e){} }
+      renderPlayers();
+    },
+    onClaim(claim){
+      if(claimsSeen.has(claim.id)) return;
+      claimsSeen.add(claim.id);
+      const drawnSet=new Set(game.drawn);
+      const card=Array.isArray(claim.card)?claim.card:[];
+      const validCard = card.length===25 && card[12]===0 &&
+        card.every((n,i)=> n===0 || (n>=Math.floor(i%5)*15+1 && n<=Math.floor(i%5)*15+15)) &&
+        new Set(card.filter(n=>n!==0)).size===24;
+      const lines = validCard ? winningLines(card, drawnSet) : [];
+      const full = validCard && isFullCard(card, drawnSet);
+      const ok = full || lines.length>0;
+      const tipo = full ? "Cartela cheia" : (lines[0] ? lines[0].tipo : claim.tipo||"Bingo");
+      const item=document.createElement("div");
+      item.className="claim-item";
+      item.innerHTML="<span>"+(ok?"BINGO de ":"Grito de bingo de ")+esc(claim.name)+"</span><small>"+
+        (ok ? esc(tipo)+" · conferido e válido" : "não conferiu com as pedras sorteadas")+"</small>";
+      $("claimsBox").prepend(item);
+      if(ok && !game.winner){
+        game.winner={ name:String(claim.name).slice(0,30), tipo, drawnCount:game.drawn.length, at:Date.now() };
+        stopAuto(); $("autoDraw").value="0";
+        publishState(); renderHost(false); confetti();
+        toast("BINGO! "+game.winner.name+" fez "+tipo.toLowerCase()+".");
+      }
+    }
+  });
 
-        // Helpers
-        function val(id) { return document.getElementById(id).value; }
-        function setTxt(id, txt) { 
-            const el = document.getElementById(id);
-            if(el) el.innerText = txt; 
-        }
-        function formatMoney(n) { return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
-    </script>
+  $("btnDraw").addEventListener("click", drawBall);
+  $("btnUndo").addEventListener("click", ()=>{
+    if(!game.drawn.length) return;
+    const removed=game.drawn.pop();
+    if(game.winner && game.winner.drawnCount>game.drawn.length) game.winner=null;
+    publishState(); renderHost(false);
+    toast("Pedra "+letterOf(removed)+" "+removed+" desfeita.");
+  });
+  $("btnReset").addEventListener("click", ()=>{
+    if(!confirm("Começar uma nova rodada? As pedras voltam para o globo e cada participante recebe uma cartela nova.")) return;
+    stopAuto(); $("autoDraw").value="0";
+    game={ rodada:game.rodada+1, drawn:[], winner:null, updatedAt:Date.now() };
+    $("claimsBox").innerHTML=""; claimsSeen.clear();
+    publishState(); renderHost(false);
+    toast("Rodada "+game.rodada+" pronta. Boa sorte!");
+  });
+  $("autoDraw").addEventListener("change", e=>{
+    stopAuto();
+    const secs=Number(e.target.value);
+    if(secs>0){
+      drawBall();
+      autoTimer=setInterval(()=>{ if(game.drawn.length>=75){ stopAuto(); e.target.value="0"; } else drawBall(); }, secs*1000);
+    }
+  });
+  $("btnCopy").addEventListener("click", async ()=>{
+    try{ await navigator.clipboard.writeText(playerLink()); toast("Link copiado!"); }
+    catch(e){ toast("Copie o link que aparece na tela."); }
+  });
+  $("btnShare").addEventListener("click", async ()=>{
+    const data={ title:"Bingo Online", text:"Bora jogar bingo! Pegue sua cartela e marque no celular (sala "+room+").", url:playerLink() };
+    if(navigator.share){ try{ await navigator.share(data); }catch(e){} }
+    else { try{ await navigator.clipboard.writeText(playerLink()); toast("Link copiado! Cole onde quiser."); }catch(e){ toast(playerLink()); } }
+  });
+}
+
+/* ============ participante ============ */
+let me = { name:"", card:[], marked:[], rodada:0 };
+let manualWarned=false, claimedRound=0;
+
+function saveMe(){ localStorage.setItem("bingo-player-"+room, JSON.stringify(me)); }
+function loadMe(){
+  try{ const s=JSON.parse(localStorage.getItem("bingo-player-"+room)); if(s && Array.isArray(s.card) && s.card.length===25) me=s; }catch(e){}
+  if(!me.card.length){ me.card=newCard(); me.marked=[]; }
+}
+function renderPlayer(newBall){
+  $("playerCode").textContent=room;
+  $("playerRound").textContent="rodada "+game.rodada;
+  $("playerHello").textContent=me.name ? "Boa sorte, "+me.name+"!" : "Boa sorte!";
+  $("playerDrawnCount").textContent=game.drawn.length+(game.drawn.length===1?" pedra":" pedras");
+  paintBall("player", game.drawn);
+  paintBoard($("playerBoard"), game.drawn);
+  if(newBall){
+    popBall("player");
+    const n=game.drawn[game.drawn.length-1];
+    if(me.card.includes(n)) toast("Saiu "+letterOf(n)+" "+n+" — você tem esse número!");
+  }
+  renderCard();
+  renderWinner($("playerWinner"), false);
+}
+function renderCard(){
+  const drawnSet=new Set(game.drawn), markedSet=new Set(me.marked);
+  const lines=winningLines(me.card, drawnSet);
+  const winCells=new Set();
+  lines.forEach(l=>l.cells.forEach(i=>winCells.add(i)));
+  const full=isFullCard(me.card, drawnSet);
+  $("bingoCard").innerHTML=me.card.map((n,i)=>{
+    if(n===0) return '<button class="cell free marked" disabled aria-label="Centro livre">LIVRE</button>';
+    const cls=["cell"];
+    if(drawnSet.has(n)) cls.push("drawn");
+    if(markedSet.has(n)) cls.push("marked");
+    if(winCells.has(i) && markedSet.has(n)) cls.push("win-line");
+    return '<button class="'+cls.join(" ")+'" data-n="'+n+'" aria-label="'+letterOf(n)+" "+n+(markedSet.has(n)?" marcado":"")+'">'+n+"</button>";
+  }).join("");
+  document.querySelectorAll("#bingoCard .cell[data-n]").forEach(cell=>{
+    cell.addEventListener("click", ()=>toggleMark(Number(cell.dataset.n), cell));
+  });
+  // progresso e botão de bingo
+  const markedCount=me.marked.filter(n=>drawnSet.has(n)).length;
+  const canShout = full ? me.card.every(n=>n===0||markedSet.has(n))
+                        : lines.some(l=>l.cells.every(i=>me.card[i]===0||markedSet.has(me.card[i])));
+  const btn=$("btnBingo");
+  btn.disabled=!canShout || claimedRound===game.rodada;
+  btn.textContent = claimedRound===game.rodada ? "BINGO GRITADO!" : "GRITAR BINGO!";
+  const prog=$("progressLine");
+  if(full) prog.innerHTML='<span class="boa">CARTELA CHEIA!</span> Marque tudo e grite BINGO!';
+  else if(lines.length) prog.innerHTML='<span class="boa">Você completou uma '+lines[0].tipo.toLowerCase()+'!</span> Marque os números e grite BINGO!';
+  else if(!game.drawn.length) prog.textContent="Toque nos números sorteados para marcar";
+  else{
+    const missing=closestLine(me.card, drawnSet);
+    prog.innerHTML = missing===1
+      ? '<span class="boa">Por uma pedra!</span> Falta 1 número para fechar uma linha ('+markedCount+" marcados)"
+      : "Faltam "+missing+" pedras para a linha mais perto ("+markedCount+" marcados)";
+  }
+  $("btnNewCard").disabled = game.drawn.length>0;
+  $("btnNewCard").title = game.drawn.length>0 ? "A troca só vale antes da primeira pedra" : "";
+}
+function toggleMark(n, cell){
+  const drawnSet=new Set(game.drawn);
+  const idx=me.marked.indexOf(n);
+  if(idx>=0){ me.marked.splice(idx,1); saveMe(); renderCard(); return; }
+  if(!drawnSet.has(n) && connected){
+    cell.classList.remove("shake"); void cell.offsetWidth; cell.classList.add("shake");
+    toast("A pedra "+letterOf(n)+" "+n+" ainda não saiu.");
+    return;
+  }
+  if(!drawnSet.has(n) && !connected && !manualWarned){
+    manualWarned=true;
+    toast("Sem conexão com a sala: marcando manualmente pelo que o anfitrião anunciar.");
+  }
+  me.marked.push(n); saveMe(); renderCard();
+  if(navigator.vibrate) navigator.vibrate(30);
+}
+function syncRound(){
+  if(me.rodada!==0 && me.rodada!==game.rodada){
+    me.card=newCard(); me.marked=[]; claimedRound=0; saveMe();
+    toast("Nova rodada! Você recebeu uma cartela nova.");
+  }
+  me.rodada=game.rodada; saveMe();
+}
+function announcePresence(){
+  if(me.name) publish("presenca/"+clientId, { name:me.name, at:Date.now() }, true);
+}
+function startPlayer(){
+  $("view-home").classList.add("hidden");
+  $("view-player").classList.remove("hidden");
+  loadMe();
+  if(me.name){
+    $("nameCard").classList.add("hidden");
+    $("playArea").classList.remove("hidden");
+  } else {
+    $("playerName").value=localStorage.getItem("bingo-name")||"";
+  }
+  renderPlayer(false);
+  connect({
+    onConnect(){ announcePresence(); },
+    onState(newBall){ syncRound(); renderPlayer(newBall); },
+    onPresence(){},
+    onClaim(){}
+  });
+  setInterval(announcePresence, 10000);
+  $("btnSaveName").addEventListener("click", ()=>{
+    const name=$("playerName").value.trim().slice(0,30);
+    if(!name){ toast("Digite seu nome para pegar a cartela."); return; }
+    me.name=name; localStorage.setItem("bingo-name", name); saveMe();
+    $("nameCard").classList.add("hidden");
+    $("playArea").classList.remove("hidden");
+    syncRound(); renderPlayer(false); announcePresence();
+    toast("Cartela pronta, "+name+". Boa sorte!");
+  });
+  $("playerName").addEventListener("keydown", e=>{ if(e.key==="Enter") $("btnSaveName").click(); });
+  $("btnNewCard").addEventListener("click", ()=>{
+    if(game.drawn.length>0){ toast("A troca só vale antes da primeira pedra da rodada."); return; }
+    me.card=newCard(); me.marked=[]; saveMe(); renderCard();
+    toast("Cartela nova na mão!");
+  });
+  $("btnBingo").addEventListener("click", ()=>{
+    const drawnSet=new Set(game.drawn);
+    const full=isFullCard(me.card, drawnSet);
+    const lines=winningLines(me.card, drawnSet);
+    if(!full && !lines.length) return;
+    claimedRound=game.rodada;
+    publish("bingo", {
+      id:clientId+"-"+game.rodada+"-"+Date.now(),
+      name:me.name||"Participante",
+      tipo: full?"Cartela cheia":lines[0].tipo,
+      card:me.card, rodada:game.rodada, at:Date.now()
+    }, false);
+    confetti(); renderCard();
+    toast(connected ? "BINGO gritado! O anfitrião já foi avisado." : "BINGO! Grite aí também, porque estamos sem conexão.");
+  });
+}
+
+/* ============ entrada ============ */
+if(!room){ /* tela inicial */ }
+else if(isHost) startHost();
+else startPlayer();
+</script>
 </body>
 </html>

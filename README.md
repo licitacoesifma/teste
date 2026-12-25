@@ -1,0 +1,35 @@
+# Bingo Online
+
+Bingo de 75 pedras que roda direto no navegador, sem instalar nada:
+
+- **Anfitrião** cria uma sala, compartilha o link ou o QR Code e sorteia as pedras
+  (manual ou automático, com anúncio em voz alta se quiser).
+- **Participantes** abrem o link no celular, recebem a própria cartela 5×5
+  (B 1–15 · I 16–30 · N 31–45 · G 46–60 · O 61–75, centro livre) e marcam
+  tocando nos números conforme as pedras saem.
+- Vale **linha, coluna, diagonal e cartela cheia**. Ao completar, o participante
+  aperta **GRITAR BINGO!** e o anfitrião recebe o aviso com a cartela conferida
+  automaticamente contra as pedras sorteadas.
+- O anfitrião vê quantos participantes estão na sala, pode desfazer a última
+  pedra e começar uma nova rodada (todo mundo recebe cartela nova).
+
+## Como usar
+
+1. Abra a página publicada (GitHub Pages) e toque em **Criar sala e sortear**.
+2. Mande o link da sala para o pessoal (botão de compartilhar, WhatsApp ou QR Code).
+3. Cada participante abre o link, digita o nome e pega a cartela.
+4. Sorteie as pedras. Quem fechar linha/coluna/diagonal/cartela cheia grita bingo.
+
+Quem entrar atrasado já vê todas as pedras que saíram. Se a página fechar e
+reabrir, a cartela e as marcações continuam salvas no aparelho.
+
+## Como funciona
+
+É um site estático de um arquivo só (`index.html`), hospedado no GitHub Pages.
+A sincronização ao vivo entre os celulares (pedras sorteadas, presença dos
+participantes e gritos de bingo) usa canais públicos MQTT sobre WebSocket
+(EMQX, HiveMQ e Eclipse, todos ao mesmo tempo — se um cair, o jogo segue
+pelos outros), com um tópico por sala: `bingo-online/v1/<SALA>/...`.
+O estado da rodada fica retido no canal, por isso quem entra depois já recebe
+o andamento da partida. Não há servidor próprio nem cadastro: o código da sala
+(6 caracteres) é a chave de acesso, então compartilhe o link só com quem vai jogar.
