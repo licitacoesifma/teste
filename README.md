@@ -9,8 +9,12 @@ Bingo de 75 pedras que roda direto no navegador, sem instalar nada:
   tocando nos números conforme as pedras saem.
 - **Cada linha, coluna ou diagonal fechada vale um bingo**, e a mesma pessoa
   pode bingar várias vezes na mesma rodada: ao fechar uma nova, o participante
-  aperta **GRITAR BINGO!** de novo e o anfitrião recebe o aviso com a cartela
-  conferida automaticamente contra as pedras sorteadas. O jogo continua
+  aperta **GRITAR BINGO!** de novo para contar. Assim que alguém fecha uma
+  linha, coluna ou diagonal, o anfitrião é **avisado automaticamente** (som,
+  vibração e aviso na tela com o nome de quem bingou), mesmo antes do grito;
+  o grito do participante continua sendo o que conta o bingo no placar, com a
+  cartela conferida contra as pedras sorteadas — e se a pessoa esquecer de
+  gritar, o anfitrião pode contar pelo aviso. O jogo continua
   sorteando e um **placar** mostra quantos bingos cada um já fez (com a
   contagem separada de linhas, colunas e diagonais). A mesma linha não conta
   duas vezes para a mesma pessoa.
