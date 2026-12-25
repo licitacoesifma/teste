@@ -288,12 +288,17 @@
           <div id="playerBoard"></div>
         </details>
       </div>
+      <div class="card">
+        <h2>Placar de bingos</h2>
+        <p>Cada linha, coluna ou diagonal fechada vale um bingo — e a mesma pessoa pode bingar várias vezes na rodada.</p>
+        <div id="playerScore"></div>
+      </div>
     </div>
   </section>
 
   <footer>
     Bingo de 75 pedras (B 1–15 · I 16–30 · N 31–45 · G 46–60 · O 61–75).<br>
-    Vale linha, coluna, diagonal e cartela cheia. Boa sorte!
+    Cada linha, coluna ou diagonal fechada vale um bingo — a mesma pessoa pode bingar várias vezes. Boa sorte!
   </footer>
 </div>
 <div id="toast" role="status"></div>
@@ -323,7 +328,7 @@ const isHost = !!(room && !forcePlayer && localStorage.getItem("bingo-host-"+roo
 let clientId = localStorage.getItem("bingo-client-id");
 if(!clientId){ clientId = "c"+Math.random().toString(36).slice(2,10); localStorage.setItem("bingo-client-id", clientId); }
 
-let game = { rodada:1, drawn:[], winner:null, updatedAt:0 };   // estado vindo do anfitrião
+let game = { rodada:1, drawn:[], bingoLog:[], updatedAt:0 };   // estado vindo do anfitrião
 let connected = false;
 let mqttClient = null;
 const TOPIC = room ? "bingo-online/v1/"+room+"/" : "";
@@ -337,17 +342,18 @@ function newCard(){
   return card;
 }
 const LINES = [];
-for(let r=0;r<5;r++) LINES.push({tipo:"Linha", cells:[0,1,2,3,4].map(c=>r*5+c)});
-for(let c=0;c<5;c++) LINES.push({tipo:"Coluna", cells:[0,1,2,3,4].map(r=>r*5+c)});
-LINES.push({tipo:"Diagonal", cells:[0,6,12,18,24]});
-LINES.push({tipo:"Diagonal", cells:[4,8,12,16,20]});
+for(let r=0;r<5;r++) LINES.push({id:"linha-"+(r+1), tipo:"Linha "+(r+1), cells:[0,1,2,3,4].map(c=>r*5+c)});
+for(let c=0;c<5;c++) LINES.push({id:"coluna-"+LETTERS[c], tipo:"Coluna "+LETTERS[c], cells:[0,1,2,3,4].map(r=>r*5+c)});
+LINES.push({id:"diagonal-1", tipo:"Diagonal", cells:[0,6,12,18,24]});
+LINES.push({id:"diagonal-2", tipo:"Diagonal", cells:[4,8,12,16,20]});
 function winningLines(card, drawnSet){
   return LINES.filter(l => l.cells.every(i => card[i]===0 || drawnSet.has(card[i])));
 }
 function isFullCard(card, drawnSet){ return card.every(n => n===0 || drawnSet.has(n)); }
-function closestLine(card, drawnSet){
+function closestLine(card, drawnSet, excludeIds){
   let best = 99;
   for(const l of LINES){
+    if(excludeIds && excludeIds.has(l.id)) continue;
     const missing = l.cells.filter(i => card[i]!==0 && !drawnSet.has(card[i])).length;
     if(missing<best) best=missing;
   }
@@ -442,7 +448,7 @@ function connect(onMessage){
         const s=JSON.parse(text);
         if(s && Array.isArray(s.drawn) && s.updatedAt>game.updatedAt){
           const isNewBall = s.drawn.length>game.drawn.length && s.rodada===game.rodada;
-          game={ rodada:s.rodada||1, drawn:s.drawn.filter(n=>n>=1&&n<=75), winner:s.winner||null, updatedAt:s.updatedAt };
+          game={ rodada:s.rodada||1, drawn:s.drawn.filter(n=>n>=1&&n<=75), bingoLog:Array.isArray(s.bingoLog)?s.bingoLog:[], updatedAt:s.updatedAt };
           onMessage.onState(isNewBall);
         }
       }catch(e){}
@@ -526,13 +532,41 @@ $("joinCode").addEventListener("keydown", e=>{ if(e.key==="Enter") $("btnJoin").
 const players = new Map(); // id -> {name, at}
 let autoTimer=null, drawing=false;
 const claimsSeen = new Set();
+const claimedLineKeys = new Set(); // jogador|rodada|linha já contados
+const invalidClaims = [];
+function rebuildClaimedKeys(){
+  claimedLineKeys.clear();
+  for(const e of game.bingoLog||[])
+    for(const l of e.lines||[]) claimedLineKeys.add((e.playerId||e.name)+"|"+game.rodada+"|"+l.id);
+}
+function scoreboard(){
+  const map=new Map();
+  for(const e of game.bingoLog||[]){
+    const key=e.playerId||e.name;
+    if(!map.has(key)) map.set(key,{name:e.name,count:0,linha:0,coluna:0,diagonal:0,firstAt:e.at||0});
+    const row=map.get(key); row.name=e.name;
+    for(const l of e.lines||[]){
+      row.count++;
+      if(l.id.startsWith("linha")) row.linha++;
+      else if(l.id.startsWith("coluna")) row.coluna++;
+      else if(l.id.startsWith("diagonal")) row.diagonal++;
+    }
+  }
+  return [...map.values()].sort((a,b)=>b.count-a.count || a.firstAt-b.firstAt);
+}
+function scoreboardHTML(){
+  const rows=scoreboard();
+  if(!rows.length) return '<p class="hint" style="text-align:left">Ninguém bingou ainda nesta rodada.</p>';
+  return rows.map((r,i)=>'<div class="claim-item"><span>'+(i+1)+'º · '+esc(r.name)+'</span><small><b>'+
+    r.count+(r.count===1?" bingo":" bingos")+"</b> · "+r.linha+" linha(s) · "+r.coluna+" coluna(s) · "+r.diagonal+" diagonal(is)</small></div>").join("");
+}
 
 function playerLink(){
   return location.origin+location.pathname+"?sala="+room;
 }
 function publishState(){
   game.updatedAt=Date.now();
-  publish("estado", { rodada:game.rodada, drawn:game.drawn, winner:game.winner, updatedAt:game.updatedAt }, true);
+  publish("estado", { rodada:game.rodada, drawn:game.drawn, bingoLog:game.bingoLog, updatedAt:game.updatedAt }, true);
   localStorage.setItem("bingo-game-"+room, JSON.stringify(game));
 }
 function renderHost(newBall){
@@ -545,7 +579,8 @@ function renderHost(newBall){
   $("btnDraw").textContent = game.drawn.length>=75 ? "Acabaram as pedras!" : "Sortear pedra";
   $("btnUndo").disabled = !game.drawn.length || drawing;
   if(newBall) popBall("host");
-  renderWinner($("hostWinner"), true);
+  renderLastBingo($("hostWinner"));
+  renderClaims();
 }
 function renderPlayers(){
   const now=Date.now();
@@ -554,11 +589,29 @@ function renderPlayers(){
   $("playersCount").textContent=list.length+(list.length===1?" participante":" participantes");
   $("playersList").innerHTML=list.map(p=>"<span>"+esc(p.name)+"</span>").join("");
 }
-function renderWinner(box, host){
-  if(!game.winner){ box.innerHTML=""; return; }
+function renderLastBingo(box){
+  const log=game.bingoLog||[];
+  if(!log.length){ box.innerHTML=""; return; }
+  const last=log[log.length-1];
+  const total=scoreboard().find(r=>r.name===last.name);
   box.innerHTML='<div class="winner-banner"><div class="t">BINGO!</div><p>'+
-    esc(game.winner.name)+" fez "+esc(game.winner.tipo.toLowerCase())+" na pedra "+game.winner.drawnCount+
-    (host ? ". Confira a cartela abaixo e, quando quiser, comece uma nova rodada ou continue sorteando." : "!")+"</p></div>";
+    esc(last.name)+" fechou "+esc((last.lines||[]).map(l=>l.tipo.toLowerCase()).join(" + "))+
+    " na pedra "+last.drawnCount+(total?" · já são "+total.count+(total.count===1?" bingo":" bingos")+" dele(a)":"")+
+    ". O jogo continua!</p></div>";
+}
+function renderClaims(){
+  const log=(game.bingoLog||[]).slice().reverse();
+  let html='<label class="lbl">Placar de bingos da rodada</label>'+scoreboardHTML();
+  if(log.length){
+    html+='<label class="lbl">Bingos conferidos</label>'+log.map(e=>
+      '<div class="claim-item"><span>BINGO de '+esc(e.name)+'</span><small>'+
+      esc((e.lines||[]).map(l=>l.tipo).join(" + "))+" · pedra "+e.drawnCount+" · válido</small></div>").join("");
+  }
+  if(invalidClaims.length){
+    html+='<label class="lbl">Gritos não contados</label>'+invalidClaims.slice().reverse().map(c=>
+      '<div class="claim-item"><span>'+esc(c.name)+'</span><small>'+esc(c.motivo)+"</small></div>").join("");
+  }
+  $("claimsBox").innerHTML=html;
 }
 function speak(n){
   if(!$("voiceToggle").checked || !window.speechSynthesis) return;
@@ -593,7 +646,8 @@ function startHost(){
   $("view-home").classList.add("hidden");
   $("view-host").classList.remove("hidden");
   const saved=localStorage.getItem("bingo-game-"+room);
-  if(saved){ try{ const s=JSON.parse(saved); if(s && Array.isArray(s.drawn)) game=s; }catch(e){} }
+  if(saved){ try{ const s=JSON.parse(saved); if(s && Array.isArray(s.drawn)){ game=s; if(!Array.isArray(game.bingoLog)) game.bingoLog=[]; } }catch(e){} }
+  rebuildClaimedKeys();
   $("playerLink").textContent=playerLink();
   $("btnHostCard").href=playerLink()+"&jogar=1";
   $("btnWhats").href="https://wa.me/?text="+encodeURIComponent("Bora jogar bingo! Abra o link, pegue sua cartela e marque no celular: "+playerLink()+" (sala "+room+")");
@@ -614,25 +668,39 @@ function startHost(){
     onClaim(claim){
       if(claimsSeen.has(claim.id)) return;
       claimsSeen.add(claim.id);
+      if(claim.rodada && claim.rodada!==game.rodada) return;
       const drawnSet=new Set(game.drawn);
       const card=Array.isArray(claim.card)?claim.card:[];
       const validCard = card.length===25 && card[12]===0 &&
         card.every((n,i)=> n===0 || (n>=Math.floor(i%5)*15+1 && n<=Math.floor(i%5)*15+15)) &&
         new Set(card.filter(n=>n!==0)).size===24;
-      const lines = validCard ? winningLines(card, drawnSet) : [];
-      const full = validCard && isFullCard(card, drawnSet);
-      const ok = full || lines.length>0;
-      const tipo = full ? "Cartela cheia" : (lines[0] ? lines[0].tipo : claim.tipo||"Bingo");
-      const item=document.createElement("div");
-      item.className="claim-item";
-      item.innerHTML="<span>"+(ok?"BINGO de ":"Grito de bingo de ")+esc(claim.name)+"</span><small>"+
-        (ok ? esc(tipo)+" · conferido e válido" : "não conferiu com as pedras sorteadas")+"</small>";
-      $("claimsBox").prepend(item);
-      if(ok && !game.winner){
-        game.winner={ name:String(claim.name).slice(0,30), tipo, drawnCount:game.drawn.length, at:Date.now() };
-        stopAuto(); $("autoDraw").value="0";
+      const playerKey=claim.playerId||claim.name;
+      const wantedIds = Array.isArray(claim.lines) && claim.lines.length
+        ? claim.lines.map(l=>l.id)
+        : (validCard ? winningLines(card, drawnSet).map(l=>l.id) : []);
+      const validLines=[], duplicateLines=[];
+      for(const id of wantedIds){
+        const line=LINES.find(l=>l.id===id);
+        if(!line || !validCard) continue;
+        if(!line.cells.every(i=>card[i]===0 || drawnSet.has(card[i]))) continue;
+        if(claimedLineKeys.has(playerKey+"|"+game.rodada+"|"+id)) duplicateLines.push(line);
+        else validLines.push(line);
+      }
+      if(validLines.length){
+        validLines.forEach(l=>claimedLineKeys.add(playerKey+"|"+game.rodada+"|"+l.id));
+        game.bingoLog.push({
+          id:claim.id, playerId:claim.playerId||"", name:String(claim.name).slice(0,30),
+          lines:validLines.map(l=>({id:l.id, tipo:l.tipo})),
+          drawnCount:game.drawn.length, at:Date.now()
+        });
         publishState(); renderHost(false); confetti();
-        toast("BINGO! "+game.winner.name+" fez "+tipo.toLowerCase()+".");
+        const total=scoreboard().find(r=>r.name===String(claim.name).slice(0,30));
+        toast("BINGO! "+claim.name+" fechou "+validLines.map(l=>l.tipo.toLowerCase()).join(" + ")+
+              (total?" — já são "+total.count+" bingo(s).":""));
+      } else {
+        invalidClaims.push({ name:String(claim.name).slice(0,30),
+          motivo: duplicateLines.length ? "essa linha já tinha sido contada" : "não conferiu com as pedras sorteadas" });
+        renderClaims();
       }
     }
   });
@@ -641,15 +709,16 @@ function startHost(){
   $("btnUndo").addEventListener("click", ()=>{
     if(!game.drawn.length) return;
     const removed=game.drawn.pop();
-    if(game.winner && game.winner.drawnCount>game.drawn.length) game.winner=null;
+    game.bingoLog=(game.bingoLog||[]).filter(e=>e.drawnCount<=game.drawn.length);
+    rebuildClaimedKeys();
     publishState(); renderHost(false);
     toast("Pedra "+letterOf(removed)+" "+removed+" desfeita.");
   });
   $("btnReset").addEventListener("click", ()=>{
     if(!confirm("Começar uma nova rodada? As pedras voltam para o globo e cada participante recebe uma cartela nova.")) return;
     stopAuto(); $("autoDraw").value="0";
-    game={ rodada:game.rodada+1, drawn:[], winner:null, updatedAt:Date.now() };
-    $("claimsBox").innerHTML=""; claimsSeen.clear();
+    game={ rodada:game.rodada+1, drawn:[], bingoLog:[], updatedAt:Date.now() };
+    claimsSeen.clear(); claimedLineKeys.clear(); invalidClaims.length=0;
     publishState(); renderHost(false);
     toast("Rodada "+game.rodada+" pronta. Boa sorte!");
   });
@@ -673,13 +742,25 @@ function startHost(){
 }
 
 /* ============ participante ============ */
-let me = { name:"", card:[], marked:[], rodada:0 };
-let manualWarned=false, claimedRound=0;
+let me = { name:"", card:[], marked:[], claimed:[], rodada:0 };
+let manualWarned=false;
+function myClaimedIds(){
+  const ids=new Set(me.claimed||[]);
+  for(const e of game.bingoLog||[])
+    if(e.playerId===clientId) for(const l of e.lines||[]) ids.add(l.id);
+  return ids;
+}
+function myNewLines(){
+  const drawnSet=new Set(game.drawn), markedSet=new Set(me.marked), claimed=myClaimedIds();
+  return winningLines(me.card, drawnSet).filter(l=>
+    !claimed.has(l.id) && l.cells.every(i=>me.card[i]===0 || markedSet.has(me.card[i])));
+}
 
 function saveMe(){ localStorage.setItem("bingo-player-"+room, JSON.stringify(me)); }
 function loadMe(){
   try{ const s=JSON.parse(localStorage.getItem("bingo-player-"+room)); if(s && Array.isArray(s.card) && s.card.length===25) me=s; }catch(e){}
-  if(!me.card.length){ me.card=newCard(); me.marked=[]; }
+  if(!Array.isArray(me.claimed)) me.claimed=[];
+  if(!me.card.length){ me.card=newCard(); me.marked=[]; me.claimed=[]; }
 }
 function renderPlayer(newBall){
   $("playerCode").textContent=room;
@@ -694,7 +775,8 @@ function renderPlayer(newBall){
     if(me.card.includes(n)) toast("Saiu "+letterOf(n)+" "+n+" — você tem esse número!");
   }
   renderCard();
-  renderWinner($("playerWinner"), false);
+  renderLastBingo($("playerWinner"));
+  $("playerScore").innerHTML=scoreboardHTML();
 }
 function renderCard(){
   const drawnSet=new Set(game.drawn), markedSet=new Set(me.marked);
@@ -713,22 +795,31 @@ function renderCard(){
   document.querySelectorAll("#bingoCard .cell[data-n]").forEach(cell=>{
     cell.addEventListener("click", ()=>toggleMark(Number(cell.dataset.n), cell));
   });
-  // progresso e botão de bingo
+  // progresso e botão de bingo: cada linha/coluna/diagonal nova vale um grito
   const markedCount=me.marked.filter(n=>drawnSet.has(n)).length;
-  const canShout = full ? me.card.every(n=>n===0||markedSet.has(n))
-                        : lines.some(l=>l.cells.every(i=>me.card[i]===0||markedSet.has(me.card[i])));
+  const claimed=myClaimedIds(), myCount=claimed.size;
+  const newLines=myNewLines();
+  const unmarkedWin=lines.filter(l=>!claimed.has(l.id) &&
+    !l.cells.every(i=>me.card[i]===0 || markedSet.has(me.card[i])));
   const btn=$("btnBingo");
-  btn.disabled=!canShout || claimedRound===game.rodada;
-  btn.textContent = claimedRound===game.rodada ? "BINGO GRITADO!" : "GRITAR BINGO!";
+  btn.disabled=!newLines.length;
+  btn.textContent = newLines.length>1 ? "GRITAR BINGO ×"+newLines.length+"!"
+    : newLines.length===1 ? "GRITAR BINGO!"+(myCount?" ("+(myCount+1)+"º bingo)":"")
+    : myCount ? "Você já fez "+myCount+(myCount===1?" bingo":" bingos")+" — feche outra linha!"
+    : "GRITAR BINGO!";
   const prog=$("progressLine");
-  if(full) prog.innerHTML='<span class="boa">CARTELA CHEIA!</span> Marque tudo e grite BINGO!';
-  else if(lines.length) prog.innerHTML='<span class="boa">Você completou uma '+lines[0].tipo.toLowerCase()+'!</span> Marque os números e grite BINGO!';
+  const jaFez = myCount ? "Você já fez <b>"+myCount+(myCount===1?" bingo":" bingos")+"</b>. " : "";
+  if(newLines.length) prog.innerHTML='<span class="boa">Você fechou '+
+    newLines.map(l=>l.tipo.toLowerCase()).join(" + ")+'!</span> Grite BINGO para contar.';
+  else if(unmarkedWin.length) prog.innerHTML='<span class="boa">Você completou '+
+    unmarkedWin[0].tipo.toLowerCase()+'!</span> Marque os números dela e grite BINGO.';
+  else if(full) prog.innerHTML=jaFez+'<span class="boa">CARTELA CHEIA!</span> Todas as linhas, colunas e diagonais fechadas.';
   else if(!game.drawn.length) prog.textContent="Toque nos números sorteados para marcar";
   else{
-    const missing=closestLine(me.card, drawnSet);
-    prog.innerHTML = missing===1
-      ? '<span class="boa">Por uma pedra!</span> Falta 1 número para fechar uma linha ('+markedCount+" marcados)"
-      : "Faltam "+missing+" pedras para a linha mais perto ("+markedCount+" marcados)";
+    const missing=closestLine(me.card, drawnSet, claimed);
+    prog.innerHTML = jaFez + (missing===1
+      ? '<span class="boa">Por uma pedra!</span> Falta 1 número para o próximo bingo ('+markedCount+" marcados)"
+      : "Faltam "+missing+" pedras para o próximo bingo ("+markedCount+" marcados)");
   }
   $("btnNewCard").disabled = game.drawn.length>0;
   $("btnNewCard").title = game.drawn.length>0 ? "A troca só vale antes da primeira pedra" : "";
@@ -751,7 +842,7 @@ function toggleMark(n, cell){
 }
 function syncRound(){
   if(me.rodada!==0 && me.rodada!==game.rodada){
-    me.card=newCard(); me.marked=[]; claimedRound=0; saveMe();
+    me.card=newCard(); me.marked=[]; me.claimed=[]; saveMe();
     toast("Nova rodada! Você recebeu uma cartela nova.");
   }
   me.rodada=game.rodada; saveMe();
@@ -789,23 +880,26 @@ function startPlayer(){
   $("playerName").addEventListener("keydown", e=>{ if(e.key==="Enter") $("btnSaveName").click(); });
   $("btnNewCard").addEventListener("click", ()=>{
     if(game.drawn.length>0){ toast("A troca só vale antes da primeira pedra da rodada."); return; }
-    me.card=newCard(); me.marked=[]; saveMe(); renderCard();
+    me.card=newCard(); me.marked=[]; me.claimed=[]; saveMe(); renderCard();
     toast("Cartela nova na mão!");
   });
   $("btnBingo").addEventListener("click", ()=>{
-    const drawnSet=new Set(game.drawn);
-    const full=isFullCard(me.card, drawnSet);
-    const lines=winningLines(me.card, drawnSet);
-    if(!full && !lines.length) return;
-    claimedRound=game.rodada;
+    const newLines=myNewLines();
+    if(!newLines.length) return;
+    me.claimed=[...myClaimedIds(), ...newLines.map(l=>l.id)];
+    saveMe();
     publish("bingo", {
       id:clientId+"-"+game.rodada+"-"+Date.now(),
+      playerId:clientId,
       name:me.name||"Participante",
-      tipo: full?"Cartela cheia":lines[0].tipo,
+      lines:newLines.map(l=>({id:l.id, tipo:l.tipo})),
       card:me.card, rodada:game.rodada, at:Date.now()
     }, false);
     confetti(); renderCard();
-    toast(connected ? "BINGO gritado! O anfitrião já foi avisado." : "BINGO! Grite aí também, porque estamos sem conexão.");
+    const total=myClaimedIds().size;
+    toast(connected
+      ? "BINGO gritado ("+newLines.map(l=>l.tipo.toLowerCase()).join(" + ")+")! Já são "+total+" bingo(s) seus."
+      : "BINGO! Grite aí também, porque estamos sem conexão.");
   });
 }
 

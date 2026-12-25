@@ -7,9 +7,13 @@ Bingo de 75 pedras que roda direto no navegador, sem instalar nada:
 - **Participantes** abrem o link no celular, recebem a própria cartela 5×5
   (B 1–15 · I 16–30 · N 31–45 · G 46–60 · O 61–75, centro livre) e marcam
   tocando nos números conforme as pedras saem.
-- Vale **linha, coluna, diagonal e cartela cheia**. Ao completar, o participante
-  aperta **GRITAR BINGO!** e o anfitrião recebe o aviso com a cartela conferida
-  automaticamente contra as pedras sorteadas.
+- **Cada linha, coluna ou diagonal fechada vale um bingo**, e a mesma pessoa
+  pode bingar várias vezes na mesma rodada: ao fechar uma nova, o participante
+  aperta **GRITAR BINGO!** de novo e o anfitrião recebe o aviso com a cartela
+  conferida automaticamente contra as pedras sorteadas. O jogo continua
+  sorteando e um **placar** mostra quantos bingos cada um já fez (com a
+  contagem separada de linhas, colunas e diagonais). A mesma linha não conta
+  duas vezes para a mesma pessoa.
 - O anfitrião vê quantos participantes estão na sala, pode desfazer a última
   pedra e começar uma nova rodada (todo mundo recebe cartela nova).
 
