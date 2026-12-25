@@ -247,7 +247,6 @@
 
   <!-- PARTICIPANTE -->
   <section id="view-player" class="hidden">
-    <div id="playerWinner"></div>
     <div class="card" id="nameCard">
       <h2>Sua cartela está quase pronta</h2>
       <p>Como você quer ser chamado quando gritar BINGO?</p>
@@ -292,11 +291,6 @@
           <summary>Ver todas as pedras sorteadas</summary>
           <div id="playerBoard"></div>
         </details>
-      </div>
-      <div class="card">
-        <h2>Placar de bingos</h2>
-        <p>Cada linha, coluna ou diagonal fechada vale um bingo — e a mesma pessoa pode bingar várias vezes na rodada.</p>
-        <div id="playerScore"></div>
       </div>
     </div>
   </section>
@@ -453,7 +447,7 @@ function connect(onMessage){
         const s=JSON.parse(text);
         if(s && Array.isArray(s.drawn) && s.updatedAt>game.updatedAt){
           const isNewBall = s.drawn.length>game.drawn.length && s.rodada===game.rodada;
-          game={ rodada:s.rodada||1, drawn:s.drawn.filter(n=>n>=1&&n<=75), bingoLog:Array.isArray(s.bingoLog)?s.bingoLog:[], updatedAt:s.updatedAt };
+          game={ rodada:s.rodada||1, drawn:s.drawn.filter(n=>n>=1&&n<=75), bingoLog:(Array.isArray(s.bingoLog)?s.bingoLog:[]).filter(e=>isHost || e.playerId===clientId), updatedAt:s.updatedAt };
           onMessage.onState(isNewBall);
         }
       }catch(e){}
@@ -491,7 +485,7 @@ function connect(onMessage){
       mqttClients.push(client);
       client.on("connect", ()=>{
         refreshConn();
-        client.subscribe([TOPIC+"estado", TOPIC+"bingo", TOPIC+"bingo-detectado", TOPIC+"presenca/#"], {qos:1});
+        client.subscribe(isHost ? [TOPIC+"estado", TOPIC+"bingo", TOPIC+"bingo-detectado", TOPIC+"presenca/#"] : [TOPIC+"estado"], {qos:1});
         if(onMessage.onConnect) onMessage.onConnect();
       });
       client.on("reconnect", refreshConn);
@@ -839,7 +833,7 @@ function detectBingos(){
     lines:fresh.map(l=>({id:l.id, tipo:l.tipo})),
     card:me.card, rodada:game.rodada, at:Date.now()
   }, false);
-  toast("Você bingou ("+fresh.map(l=>l.tipo.toLowerCase()).join(" + ")+")! O anfitrião já foi avisado — marque e grite BINGO para contar.");
+  toast("Você bingou ("+fresh.map(l=>l.tipo.toLowerCase()).join(" + ")+")! Marque e grite BINGO para contar.");
 }
 function myClaimedIds(){
   const ids=new Set(me.claimed||[]);
@@ -873,8 +867,6 @@ function renderPlayer(newBall){
   }
   renderCard();
   detectBingos();
-  renderLastBingo($("playerWinner"));
-  $("playerScore").innerHTML=scoreboardHTML();
 }
 function renderCard(){
   const drawnSet=new Set(game.drawn), markedSet=new Set(me.marked);
@@ -908,9 +900,9 @@ function renderCard(){
   const prog=$("progressLine");
   const jaFez = myCount ? "Você já fez <b>"+myCount+(myCount===1?" bingo":" bingos")+"</b>. " : "";
   if(newLines.length) prog.innerHTML='<span class="boa">Você fechou '+
-    newLines.map(l=>l.tipo.toLowerCase()).join(" + ")+'!</span> O anfitrião já foi avisado — grite BINGO para contar.';
+    newLines.map(l=>l.tipo.toLowerCase()).join(" + ")+'!</span> Grite BINGO para contar.';
   else if(unmarkedWin.length) prog.innerHTML='<span class="boa">Você completou '+
-    unmarkedWin[0].tipo.toLowerCase()+'!</span> O anfitrião já foi avisado — marque os números dela e grite BINGO.';
+    unmarkedWin[0].tipo.toLowerCase()+'!</span> Marque os números dela e grite BINGO.';
   else if(full) prog.innerHTML=jaFez+'<span class="boa">CARTELA CHEIA!</span> Todas as linhas, colunas e diagonais fechadas.';
   else if(!game.drawn.length) prog.textContent="Toque nos números sorteados para marcar";
   else{
